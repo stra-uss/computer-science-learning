@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LogicVis - Simulador Interativo de Portas Lógicas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        code: ['Fira Code', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .code-line { transition: all 0.2s ease; }
+        .code-line.active {
+            background-color: rgba(234, 179, 8, 0.22);
+            border-left: 4px solid #eab308;
+            font-weight: 600;
+        }
+        .var-card-update { animation: popCard 0.35s ease-out; }
+        @keyframes popCard {
+            0% { transform: scale(0.95); opacity: 0.8; }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .wire-active {
+            stroke: #34d399;
+            filter: drop-shadow(0 0 6px rgba(52, 211, 153, 0.8));
+        }
+        .wire-inactive {
+            stroke: #475569;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col antialiased selection:bg-yellow-500 selection:text-slate-950">
+
+    <!-- Header -->
+    <header class="bg-slate-900 border-b border-slate-800 px-4 py-3 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="p-2 bg-gradient-to-tr from-blue-600 to-emerald-500 rounded-xl shadow-lg shadow-blue-500/20 text-white font-bold flex items-center justify-center">
+                    <i data-lucide="cpu" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg text-white flex items-center gap-2">
+                        LogicVis <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">ELETRÔNICA DIGITAL</span>
+                    </h1>
+                    <p class="text-xs text-slate-400">Simulador Lúdico de Portas Lógicas, Tabela-Verdade e Circuitos Equivalentes</p>
+                </div>
+            </div>
+
+            <!-- Gate Selector -->
+            <div class="flex items-center gap-3 w-full md:w-auto">
+                <label for="gate-select" class="text-xs font-medium text-slate-400 flex items-center gap-1.5 whitespace-nowrap">
+                    <i data-lucide="zap" class="w-4 h-4 text-yellow-400"></i> Porta Lógica:
+                </label>
+                <select id="gate-select" onchange="loadGate(this.value)" class="bg-slate-800 border border-slate-700 text-slate-200 text-sm rounded-lg focus:ring-2 focus:ring-yellow-500 focus:outline-none p-2 w-full md:w-72 font-medium cursor-pointer shadow-sm">
+                    <option value="AND">1. Porta AND (E) — Multiplicação Lógica</option>
+                    <option value="OR">2. Porta OR (OU) — Soma Lógica</option>
+                    <option value="NOT">3. Porta NOT (NÃO) — Inversora</option>
+                    <option value="NAND">4. Porta NAND (NÃO-E) — Universal</option>
+                    <option value="NOR">5. Porta NOR (NÃO-OU) — Universal</option>
+                    <option value="XOR">6. Porta XOR (OU-Exclusivo) — Diferença</option>
+                    <option value="XNOR">7. Porta XNOR (Coincidência) — Igualdade</option>
+                    <option value="BUFFER">8. Porta BUFFER (YES) — Amplificadora</option>
+                </select>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Grid -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5">
+        
+        <!-- Left Column (5 Cols): Interactive Controls, Code & Truth Table -->
+        <section class="lg:col-span-5 flex flex-col gap-4">
+            
+            <!-- Interactive Switches & Auto-Test Controls -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-xl flex flex-col gap-3">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                    <span class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                        <i data-lucide="toggle-right" class="w-3.5 h-3.5 text-yellow-400"></i> Chaves de Entrada &amp; Varredura
+                    </span>
+                    <span id="status-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-slate-400 border border-slate-700 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Modo Manual
+                    </span>
+                </div>
+
+                <!-- Interactive Input Toggles -->
+                <div class="grid grid-cols-2 gap-3 py-1">
+                    <button id="btn-input-a" onclick="toggleInput('A')" class="p-3 rounded-xl border-2 border-slate-700 bg-slate-950 hover:border-blue-500 transition-all flex items-center justify-between group">
+                        <div class="text-left">
+                            <span class="text-[10px] font-mono text-slate-400 block">ENTRADA A</span>
+                            <span id="label-a" class="text-sm font-bold text-slate-300">0 (DESLIGADO)</span>
+                        </div>
+                        <div id="pill-a" class="w-10 h-6 rounded-full bg-slate-800 p-1 transition-colors flex items-center">
+                            <div class="w-4 h-4 rounded-full bg-slate-400 transition-transform"></div>
+                        </div>
+                    </button>
+
+                    <button id="btn-input-b" onclick="toggleInput('B')" class="p-3 rounded-xl border-2 border-slate-700 bg-slate-950 hover:border-blue-500 transition-all flex items-center justify-between group">
+                        <div class="text-left">
+                            <span class="text-[10px] font-mono text-slate-400 block">ENTRADA B</span>
+                            <span id="label-b" class="text-sm font-bold text-slate-300">0 (DESLIGADO)</span>
+                        </div>
+                        <div id="pill-b" class="w-10 h-6 rounded-full bg-slate-800 p-1 transition-colors flex items-center">
+                            <div class="w-4 h-4 rounded-full bg-slate-400 transition-transform"></div>
+                        </div>
+                    </button>
+                </div>
+
+                <!-- Auto-sweep Controls -->
+                <div class="grid grid-cols-3 gap-2 pt-1 border-t border-slate-800/80">
+                    <button id="btn-sweep" onclick="startSweep()" class="flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs py-2 px-3 rounded-lg transition-all shadow-lg shadow-emerald-900/20 active:scale-95">
+                        <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i> Testar Todas
+                    </button>
+                    <button id="btn-step" onclick="stepSweep()" class="flex items-center justify-center gap-1.5 bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs py-2 px-3 rounded-lg transition-all active:scale-95">
+                        <i data-lucide="step-forward" class="w-3.5 h-3.5"></i> Próxima Linha
+                    </button>
+                    <button onclick="resetGate()" class="flex items-center justify-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 font-medium text-xs py-2 px-3 rounded-lg transition-all active:scale-95">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Zerar
+                    </button>
+                </div>
+            </div>
+
+            <!-- Truth Table Card -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-xl flex flex-col">
+                <div class="bg-slate-800/80 px-4 py-2.5 border-b border-slate-800 flex items-center justify-between">
+                    <span class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                        <i data-lucide="table" class="w-4 h-4 text-purple-400"></i> Tabela-Verdade Dinâmica
+                    </span>
+                    <span id="expr-badge" class="text-xs font-mono font-bold text-yellow-400 bg-slate-950 px-2.5 py-0.5 rounded border border-slate-800">S = A · B</span>
+                </div>
+                <div class="p-3 bg-slate-950">
+                    <table class="w-full text-center font-mono text-xs sm:text-sm border-collapse">
+                        <thead>
+                            <tr id="tt-head" class="text-slate-400 border-b border-slate-800">
+                                <th class="py-2">A</th>
+                                <th class="py-2">B</th>
+                                <th class="py-2 text-emerald-400">Saída (S)</th>
+                                <th class="py-2 text-slate-500 text-xs">Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tt-body" class="divide-y divide-slate-800/60">
+                            <!-- Injected dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Python / Logic Equivalent Code -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-xl flex-1 flex flex-col">
+                <div class="bg-slate-800/80 px-4 py-2 border-b border-slate-800 flex items-center justify-between">
+                    <span class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                        <i data-lucide="code" class="w-4 h-4 text-blue-400"></i> Equivalente em Python
+                    </span>
+                    <span class="text-[11px] font-mono text-slate-400">Lógica Booleana</span>
+                </div>
+                <div id="code-container" class="p-3 font-code text-xs overflow-y-auto flex-1 bg-slate-950 text-slate-300 leading-relaxed">
+                    <!-- Injected dynamically -->
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Right Column (7 Cols): Visual Gate SVG, Ludic Analogy & Timing Diagram -->
+        <section class="lg:col-span-7 flex flex-col gap-5">
+
+            <!-- Main Interactive Circuit & Ludic Analogy -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-xl flex flex-col gap-4">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                    <h2 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                        <i data-lucide="circuit-board" class="w-4 h-4 text-emerald-400"></i> Simbologia ANSI/IEEE &amp; Fluxo de Sinal
+                    </h2>
+                    <span id="gate-subtitle" class="text-xs font-mono text-yellow-400 font-semibold">Porta AND (2 Entradas)</span>
+                </div>
+
+                <!-- Interactive SVG Gate Canvas -->
+                <div class="bg-slate-950 rounded-xl border border-slate-800 p-4 flex flex-col items-center justify-center relative overflow-hidden">
+                    <div id="gate-svg-container" class="w-full max-w-xl">
+                        <!-- Dynamic SVG rendered here -->
+                    </div>
+                </div>
+
+                <!-- Ludic Electrical Analogy (Switches & Lamp) -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-slate-950 rounded-xl border border-slate-800 p-3.5 flex flex-col justify-between">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold text-indigo-300 flex items-center gap-1.5">
+                                <i data-lucide="lightbulb" class="w-4 h-4 text-indigo-400"></i> Analogia Elétrica Lúdica
+                            </span>
+                            <span id="analogy-badge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-800">Chaves em Série</span>
+                        </div>
+                        <div id="analogy-svg-container" class="w-full flex items-center justify-center py-1">
+                            <!-- Dynamic Electrical Circuit SVG -->
+                        </div>
+                        <p id="analogy-desc" class="text-[11px] text-slate-400 mt-1 text-center">
+                            A lâmpada só acende quando AMBAS as chaves A e B estiverem fechadas.
+                        </p>
+                    </div>
+
+                    <!-- Timing / Waveform Chart -->
+                    <div class="bg-slate-950 rounded-xl border border-slate-800 p-3.5 flex flex-col justify-between">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+                                <i data-lucide="activity" class="w-4 h-4 text-amber-400"></i> Diagrama de Tempo (Ondas)
+                            </span>
+                            <span class="text-[10px] font-mono text-slate-500">Histórico de Pulsos</span>
+                        </div>
+                        <div id="waveform-container" class="w-full">
+                            <!-- Dynamic SVG Waveform -->
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-1 text-center">
+                            Nível Alto (5V = 1) vs Nível Baixo (0V = 0) ao longo dos cliques.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Pedagogy Tip Box -->
+                <div class="bg-slate-950/70 border border-yellow-500/20 rounded-xl p-3.5 flex items-start gap-3">
+                    <div class="p-2 bg-yellow-500/10 rounded-lg text-yellow-400 shrink-0">
+                        <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h4 class="text-xs font-bold text-yellow-300 uppercase tracking-wide">Explicação Didática</h4>
+                        <p id="tip-text" class="text-xs text-slate-300 mt-0.5 leading-relaxed"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Console Log -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-xl flex flex-col h-36">
+                <div class="bg-slate-800/80 px-4 py-2 border-b border-slate-800 flex items-center justify-between">
+                    <span class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                        <i data-lucide="terminal" class="w-4 h-4 text-emerald-400"></i> Analisador Lógico (Log de Eventos)
+                    </span>
+                    <button onclick="clearConsole()" class="text-[11px] text-slate-400 hover:text-slate-200 transition-colors">Limpar</button>
+                </div>
+                <div id="console-output" class="p-3 font-code text-xs text-emerald-400 bg-slate-950 flex-1 overflow-y-auto space-y-1">
+                    <div class="text-slate-500 italic">&gt;&gt;&gt; Clique nas chaves A e B ou em "Testar Todas" para simular...</div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <footer class="bg-slate-900 border-t border-slate-800 py-3 text-center text-xs text-slate-500">
+        <p>Ambiente Lúdico de Circuitos Digitais e Lógica Booleana</p>
+        <p class="mt-1">Prof. Strauss</p>
+    </footer>
+
+    <script>
+        const GATES = {
+            AND: {
+                name: "Porta AND (E)",
+                subtitle: "Porta AND — Multiplicação Lógica",
+                expr: "S = A · B",
+                inputs: 2,
+                fn: (a, b) => (a && b) ? 1 : 0,
+                analogyType: "series",
+                analogyBadge: "Chaves em Série",
+                analogyDesc: "A corrente só passa se a chave A E a chave B estiverem fechadas ao mesmo tempo.",
+                tip: "A porta AND funciona como uma exigência rigorosa: a saída só vai para nível ALTO (1) quando TODAS as entradas forem 1. Basta um único 0 na entrada para travar a saída em 0.",
+                code: [
+                    "def porta_and(A, B):",
+                    "    # Retorna 1 apenas se A e B forem 1",
+                    "    if A == 1 and B == 1:",
+                    "        return 1",
+                    "    return 0"
+                ]
+            },
+            OR: {
+                name: "Porta OR (OU)",
+                subtitle: "Porta OR — Soma Lógica",
+                expr: "S = A + B",
+                inputs: 2,
+                fn: (a, b) => (a || b) ? 1 : 0,
+                analogyType: "parallel",
+                analogyBadge: "Chaves em Paralelo",
+                analogyDesc: "Basta fechar a chave A OU a chave B (ou ambas) para a lâmpada acender!",
+                tip: "A porta OR é inclusiva e flexível: se PELO MENOS UMA das entradas estiver em 1, a saída já será 1. Ela só entrega 0 quando todas as entradas forem 0.",
+                code: [
+                    "def porta_or(A, B):",
+                    "    # Retorna 1 se A ou B (ou ambos) forem 1",
+                    "    if A == 1 or B == 1:",
+                    "        return 1",
+                    "    return 0"
+                ]
+            },
+            NOT: {
+                name: "Porta NOT (NÃO)",
+                subtitle: "Porta NOT — Inversora Lógica",
+                expr: "S = Ā",
+                inputs: 1,
+                fn: (a) => a ? 0 : 1,
+                analogyType: "not",
+                analogyBadge: "Chave de Curto-Circuito",
+                analogyDesc: "Quando A=0, a corrente vai para a lâmpada. Quando A=1, desvia a corrente e apaga a lâmpada.",
+                tip: "A porta NOT possui apenas 1 entrada e inverte o sinal recebido (bolinha na ponta indica negação). Se entra 0, sai 1; se entra 1, sai 0.",
+                code: [
+                    "def porta_not(A):",
+                    "    # Inverte o valor lógico de A",
+                    "    if A == 0:",
+                    "        return 1",
+                    "    return 0"
+                ]
+            },
+            NAND: {
+                name: "Porta NAND (NÃO-E)",
+                subtitle: "Porta NAND — AND Invertida (Universal)",
+                expr: "S = (A · B)'",
+                inputs: 2,
+                fn: (a, b) => (a && b) ? 0 : 1,
+                analogyType: "nand",
+                analogyBadge: "Série Invertida",
+                analogyDesc: "A lâmpada fica acesa o tempo todo, EXCETO quando A e B fecham juntas!",
+                tip: "A NAND é o exato oposto da AND. Ela é chamada de 'Porta Universal' porque, combinando apenas portas NAND, é possível construir qualquer outro circuito digital do mundo!",
+                code: [
+                    "def porta_nand(A, B):",
+                    "    # Inverso da porta AND",
+                    "    if A == 1 and B == 1:",
+                    "        return 0",
+                    "    return 1"
+                ]
+            },
+            NOR: {
+                name: "Porta NOR (NÃO-OU)",
+                subtitle: "Porta NOR — OR Invertida (Universal)",
+                expr: "S = (A + B)'",
+                inputs: 2,
+                fn: (a, b) => (a || b) ? 0 : 1,
+                analogyType: "nor",
+                analogyBadge: "Paralelo Invertido",
+                analogyDesc: "A lâmpada só acende quando NENHUMA chave estiver acionada (A=0 e B=0).",
+                tip: "Assim como a NAND, a porta NOR também é uma Porta Universal. Sua saída só é 1 quando todas as entradas estão em repouso (0).",
+                code: [
+                    "def porta_nor(A, B):",
+                    "    # Inverso da porta OR",
+                    "    if A == 0 and B == 0:",
+                    "        return 1",
+                    "    return 0"
+                ]
+            },
+            XOR: {
+                name: "Porta XOR (OU-Exclusivo)",
+                subtitle: "Porta XOR — Detector de Diferença",
+                expr: "S = A ⊕ B",
+                inputs: 2,
+                fn: (a, b) => (a !== b) ? 1 : 0,
+                analogyType: "xor",
+                analogyBadge: "Interruptor Three-Way",
+                analogyDesc: "Igual ao interruptor de escada: se as duas chaves estiverem em posições diferentes, acende!",
+                tip: "A porta XOR (Exclusive-OR) detecta desigualdade: a saída vale 1 apenas quando as entradas são DIFERENTES entre si (0 e 1, ou 1 e 0). Muito usada em somadores binários!",
+                code: [
+                    "def porta_xor(A, B):",
+                    "    # Retorna 1 se A e B forem DIFERENTES",
+                    "    if A != B:",
+                    "        return 1",
+                    "    return 0"
+                ]
+            },
+            XNOR: {
+                name: "Porta XNOR (Coincidência)",
+                subtitle: "Porta XNOR — Comparador de Igualdade",
+                expr: "S = (A ⊕ B)'",
+                inputs: 2,
+                fn: (a, b) => (a === b) ? 1 : 0,
+                analogyType: "xnor",
+                analogyBadge: "Detector de Igualdade",
+                analogyDesc: "Acende quando ambas estão desligadas (0,0) OU ambas ligadas (1,1).",
+                tip: "A porta XNOR é o inverso da XOR e atua como um comparador de igualdade bit a bit: sua saída é 1 sempre que A e B tiverem o MESMO valor lógico.",
+                code: [
+                    "def porta_xnor(A, B):",
+                    "    # Retorna 1 se A e B forem IGUAIS",
+                    "    if A == B:",
+                    "        return 1",
+                    "    return 0"
+                ]
+            },
+            BUFFER: {
+                name: "Porta BUFFER (YES)",
+                subtitle: "Porta BUFFER — Seguidor / Amplificador",
+                expr: "S = A",
+                inputs: 1,
+                fn: (a) => a ? 1 : 0,
+                analogyType: "buffer",
+                analogyBadge: "Chave Direta",
+                analogyDesc: "Repete exatamente o sinal da entrada A, regenerando a potência elétrica.",
+                tip: "Embora pareça não fazer nada logicamente (sai o mesmo bit que entra), o Buffer é essencial na eletrônica real para regenerar sinais fracos e isolar estágios de um circuito.",
+                code: [
+                    "def porta_buffer(A):",
+                    "    # Repete o sinal de entrada na saída",
+                    "    if A == 1:",
+                    "        return 1",
+                    "    return 0"
+                ]
+            }
+        };
+
+        let currentGateKey = 'AND';
+        let inputA = 0;
+        let inputB = 0;
+        let sweepTimer = null;
+        let sweepIdx = 0;
+        let history = [];
+
+        window.onload = () => {
+            lucide.createIcons();
+            loadGate('AND');
+        };
+
+        function loadGate(key) {
+            stopSweep();
+            currentGateKey = key;
+            const gate = GATES[key];
+            inputA = 0;
+            inputB = 0;
+            history = [];
+
+            // Toggle Input B button visibility for 1-input gates
+            const btnB = document.getElementById('btn-input-b');
+            if (gate.inputs === 1) {
+                btnB.classList.add('opacity-30', 'pointer-events-none');
+            } else {
+                btnB.classList.remove('opacity-30', 'pointer-events-none');
+            }
+
+            document.getElementById('gate-subtitle').innerText = gate.subtitle;
+            document.getElementById('expr-badge').innerText = gate.expr;
+            document.getElementById('analogy-badge').innerText = gate.analogyBadge;
+            document.getElementById('analogy-desc').innerText = gate.analogyDesc;
+            document.getElementById('tip-text').innerText = gate.tip;
+
+            // Render Code
+            const codeContainer = document.getElementById('code-container');
+            codeContainer.innerHTML = gate.code.map((line, idx) => `
+                <div id="code-line-${idx + 1}" class="code-line px-3 py-0.5 rounded flex items-center gap-3 border-l-4 border-transparent font-mono">
+                    <span class="text-slate-600 select-none w-5 text-right text-xs">${idx + 1}</span>
+                    <span class="whitespace-pre">${line}</span>
+                </div>
+            `).join('');
+
+            recordHistory();
+            updateAll();
+            appendLog(`Carregada ${gate.name} (${gate.expr})`);
+        }
+
+        function toggleInput(which) {
+            stopSweep();
+            if (which === 'A') inputA = inputA ? 0 : 1;
+            if (which === 'B' && GATES[currentGateKey].inputs === 2) inputB = inputB ? 0 : 1;
+            recordHistory();
+            updateAll();
+            const out = computeOutput();
+            const inStr = GATES[currentGateKey].inputs === 1 ? `A=${inputA}` : `A=${inputA}, B=${inputB}`;
+            appendLog(`Entrada alterada -> ${inStr} => Saída S=${out}`);
+        }
+
+        function computeOutput() {
+            const gate = GATES[currentGateKey];
+            return gate.inputs === 1 ? gate.fn(inputA) : gate.fn(inputA, inputB);
+        }
+
+        function recordHistory() {
+            history.push({ a: inputA, b: inputB, s: computeOutput() });
+            if (history.length > 8) history.shift();
+        }
+
+        function updateAll() {
+            const gate = GATES[currentGateKey];
+            const out = computeOutput();
+
+            // Update Input Buttons UI
+            updateSwitchUI('a', inputA);
+            updateSwitchUI('b', inputB);
+
+            // Highlight Code Line
+            document.querySelectorAll('.code-line').forEach(el => el.classList.remove('active'));
+            const activeLine = out === 1 ? 4 : 5;
+            const el = document.getElementById(`code-line-${activeLine}`);
+            if (el) el.classList.add('active');
+
+            renderTruthTable(out);
+            renderGateSVG(out);
+            renderAnalogySVG(out);
+            renderWaveformSVG();
+        }
+
+        function updateSwitchUI(id, val) {
+            const btn = document.getElementById(`btn-input-${id}`);
+            const label = document.getElementById(`label-${id}`);
+            const pill = document.getElementById(`pill-${id}`);
+            const knob = pill.firstElementChild;
+
+            if (val === 1) {
+                btn.classList.remove('border-slate-700');
+                btn.classList.add('border-emerald-500/70', 'bg-emerald-950/20');
+                label.innerText = '1 (LIGADO)';
+                label.className = 'text-sm font-bold text-emerald-400';
+                pill.className = 'w-10 h-6 rounded-full bg-emerald-600 p-1 transition-colors flex items-center';
+                knob.className = 'w-4 h-4 rounded-full bg-white translate-x-4 transition-transform shadow';
+            } else {
+                btn.classList.add('border-slate-700');
+                btn.classList.remove('border-emerald-500/70', 'bg-emerald-950/20');
+                label.innerText = '0 (DESLIGADO)';
+                label.className = 'text-sm font-bold text-slate-400';
+                pill.className = 'w-10 h-6 rounded-full bg-slate-800 p-1 transition-colors flex items-center';
+                knob.className = 'w-4 h-4 rounded-full bg-slate-400 translate-x-0 transition-transform';
+            }
+        }
+
+        function renderTruthTable() {
+            const gate = GATES[currentGateKey];
+            const head = document.getElementById('tt-head');
+            const body = document.getElementById('tt-body');
+
+            if (gate.inputs === 1) {
+                head.innerHTML = `<th class="py-2">A</th><th class="py-2 text-emerald-400">Saída (S)</th><th class="py-2 text-slate-500 text-xs">Estado</th>`;
+                const rows = [0, 1];
+                body.innerHTML = rows.map(a => {
+                    const s = gate.fn(a);
+                    const isCurrent = (a === inputA);
+                    return `
+                        <tr onclick="setInputs(${a}, 0)" class="cursor-pointer transition-colors ${isCurrent ? 'bg-yellow-500/20 font-bold text-white' : 'hover:bg-slate-900 text-slate-400'}">
+                            <td class="py-2">${a}</td>
+                            <td class="py-2 ${s ? 'text-emerald-400 font-bold' : 'text-rose-400'}">${s}</td>
+                            <td class="py-2 text-xs">${isCurrent ? '<span class="px-2 py-0.5 rounded-full bg-yellow-500/20 text-yellow-300 border border-yellow-500/40">ATIVO</span>' : (s ? 'ALTO (5V)' : 'BAIXO (0V)')}</td>
+                        </tr>
+                    `;
+                }).join('');
+            } else {
+                head.innerHTML = `<th class="py-2">A</th><th class="py-2">B</th><th class="py-2 text-emerald-400">Saída (S)</th><th class="py-2 text-slate-500 text-xs">Estado</th>`;
+                const combos = [[0,0], [0,1], [1,0], [1,1]];
+                body.innerHTML = combos.map(([a, b]) => {
+                    const s = gate.fn(a, b);
+                    const isCurrent = (a === inputA && b === inputB);
+                    return `
+                        <tr onclick="setInputs(${a}, ${b})" class="cursor-pointer transition-colors ${isCurrent ? 'bg-yellow-500/20 font-bold text-white' : 'hover:bg-slate-900 text-slate-400'}">
+                            <td class="py-2">${a}</td>
+                            <td class="py-2">${b}</td>
+                            <td class="py-2 ${s ? 'text-emerald-400 font-bold' : 'text-rose-400'}">${s}</td>
+                            <td class="py-2 text-xs">${isCurrent ? '<span class="px-2 py-0.5 rounded-full bg-yellow-500/20 text-yellow-300 border border-yellow-500/40">ATIVO</span>' : (s ? 'ALTO (5V)' : 'BAIXO (0V)')}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+        }
+
+        function setInputs(a, b) {
+            stopSweep();
+            inputA = a;
+            inputB = b;
+            recordHistory();
+            updateAll();
+        }
+
+        function renderGateSVG(out) {
+            const gate = GATES[currentGateKey];
+            const cA = inputA ? '#34d399' : '#475569';
+            const cB = inputB ? '#34d399' : '#475569';
+            const cOut = out ? '#34d399' : '#475569';
+            const glowA = inputA ? 'filter="url(#neon)"' : '';
+            const glowB = inputB ? 'filter="url(#neon)"' : '';
+            const glowOut = out ? 'filter="url(#neon)"' : '';
+
+            let shape = '';
+            const k = currentGateKey;
+            if (k === 'AND' || k === 'NAND') {
+                shape = `<path d="M 190 55 L 250 55 A 55 55 0 0 1 250 165 L 190 165 Z" fill="#1e293b" stroke="#60a5fa" stroke-width="3.5"/>`;
+                if (k === 'NAND') shape += `<circle cx="314" cy="110" r="9" fill="#0f172a" stroke="#facc15" stroke-width="3.5"/>`;
+            } else if (k === 'OR' || k === 'NOR') {
+                shape = `<path d="M 185 55 Q 215 110 185 165 Q 255 165 305 110 Q 255 55 185 55 Z" fill="#1e293b" stroke="#a855f7" stroke-width="3.5"/>`;
+                if (k === 'NOR') shape += `<circle cx="314" cy="110" r="9" fill="#0f172a" stroke="#facc15" stroke-width="3.5"/>`;
+            } else if (k === 'XOR' || k === 'XNOR') {
+                shape = `<path d="M 173 55 Q 203 110 173 165" fill="none" stroke="#eab308" stroke-width="3.5" stroke-linecap="round"/>
+                         <path d="M 188 55 Q 218 110 188 165 Q 258 165 305 110 Q 258 55 188 55 Z" fill="#1e293b" stroke="#eab308" stroke-width="3.5"/>`;
+                if (k === 'XNOR') shape += `<circle cx="314" cy="110" r="9" fill="#0f172a" stroke="#facc15" stroke-width="3.5"/>`;
+            } else if (k === 'NOT' || k === 'BUFFER') {
+                shape = `<polygon points="195,60 195,160 295,110" fill="#1e293b" stroke="#38bdf8" stroke-width="3.5" stroke-linejoin="round"/>`;
+                if (k === 'NOT') shape += `<circle cx="304" cy="110" r="9" fill="#0f172a" stroke="#facc15" stroke-width="3.5"/>`;
+            }
+
+            const outStartX = (k === 'NAND' || k === 'NOR' || k === 'XNOR') ? 323 : (k === 'NOT' ? 313 : (k === 'BUFFER' ? 295 : 305));
+
+            let wires = '';
+            if (gate.inputs === 1) {
+                wires = `
+                    <!-- Input A -->
+                    <line x1="75" y1="110" x2="195" y2="110" stroke="${cA}" stroke-width="4" ${glowA}/>
+                    <g onclick="toggleInput('A')" class="cursor-pointer">
+                        <rect x="20" y="90" width="56" height="40" rx="10" fill="${inputA ? '#065f46' : '#0f172a'}" stroke="${cA}" stroke-width="2.5"/>
+                        <text x="48" y="115" text-anchor="middle" font-family="Fira Code" font-weight="bold" font-size="14" fill="#fff">A=${inputA}</text>
+                    </g>
+                `;
+            } else {
+                const inAX = (k === 'OR' || k === 'NOR' || k === 'XOR' || k === 'XNOR') ? 196 : 190;
+                wires = `
+                    <!-- Input A -->
+                    <line x1="75" y1="80" x2="${inAX}" y2="80" stroke="${cA}" stroke-width="4" ${glowA}/>
+                    <g onclick="toggleInput('A')" class="cursor-pointer">
+                        <rect x="20" y="60" width="56" height="40" rx="10" fill="${inputA ? '#065f46' : '#0f172a'}" stroke="${cA}" stroke-width="2.5"/>
+                        <text x="48" y="85" text-anchor="middle" font-family="Fira Code" font-weight="bold" font-size="14" fill="#fff">A=${inputA}</text>
+                    </g>
+                    <!-- Input B -->
+                    <line x1="75" y1="140" x2="${inAX}" y2="140" stroke="${cB}" stroke-width="4" ${glowB}/>
+                    <g onclick="toggleInput('B')" class="cursor-pointer">
+                        <rect x="20" y="120" width="56" height="40" rx="10" fill="${inputB ? '#065f46' : '#0f172a'}" stroke="${cB}" stroke-width="2.5"/>
+                        <text x="48" y="145" text-anchor="middle" font-family="Fira Code" font-weight="bold" font-size="14" fill="#fff">B=${inputB}</text>
+                    </g>
+                `;
+            }
+
+            const svg = `
+                <svg viewBox="0 0 480 210" class="w-full h-auto select-none">
+                    <defs>
+                        <filter id="neon" x="-30%" y="-30%" width="160%" height="160%">
+                            <feGaussianBlur stdDeviation="3.5" result="blur"/>
+                            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                        </filter>
+                        <radialGradient id="ledGlow">
+                            <stop offset="0%" stop-color="#fde047" stop-opacity="0.9"/>
+                            <stop offset="60%" stop-color="#34d399" stop-opacity="0.4"/>
+                            <stop offset="100%" stop-color="#34d399" stop-opacity="0"/>
+                        </radialGradient>
+                    </defs>
+                    ${wires}
+                    ${shape}
+                    <text x="242" y="115" text-anchor="middle" font-family="Inter" font-weight="800" font-size="13" fill="#e2e8f0">${currentGateKey}</text>
+
+                    <!-- Output Wire -->
+                    <line x1="${outStartX}" y1="110" x2="395" y2="110" stroke="${cOut}" stroke-width="4" ${glowOut}/>
+                    
+                    <!-- Output LED / Lamp -->
+                    ${out ? `<circle cx="425" cy="110" r="36" fill="url(#ledGlow)"/>` : ''}
+                    <circle cx="425" cy="110" r="22" fill="${out ? '#10b981' : '#1e293b'}" stroke="${out ? '#fde047' : '#475569'}" stroke-width="3"/>
+                    <text x="425" y="115" text-anchor="middle" font-family="Fira Code" font-weight="bold" font-size="15" fill="${out ? '#020617' : '#94a3b8'}">${out}</text>
+                    <text x="425" y="148" text-anchor="middle" font-family="Fira Code" font-size="11" font-weight="bold" fill="${out ? '#34d399' : '#64748b'}">SAÍDA S</text>
+                </svg>
+            `;
+            document.getElementById('gate-svg-container').innerHTML = svg;
+        }
+
+        function renderAnalogySVG(out) {
+            const type = GATES[currentGateKey].analogyType;
+            const lampColor = out ? '#facc15' : '#334155';
+            const lampGlow = out ? `<circle cx="220" cy="50" r="22" fill="#facc15" opacity="0.25"/>` : '';
+            let circuit = '';
+
+            if (type === 'series' || type === 'nand') {
+                const aClosed = inputA ? 'x2="95" y2="50"' : 'x2="92" y2="32"';
+                const bClosed = inputB ? 'x2="155" y2="50"' : 'x2="152" y2="32"';
+                circuit = `
+                    <line x1="20" y1="50" x2="60" y2="50" stroke="#64748b" stroke-width="2.5"/>
+                    <circle cx="60" cy="50" r="3" fill="#94a3b8"/><line x1="60" y1="50" ${aClosed} stroke="#38bdf8" stroke-width="3"/><circle cx="95" cy="50" r="3" fill="#94a3b8"/>
+                    <text x="77" y="25" text-anchor="middle" font-size="10" font-family="Fira Code" fill="#94a3b8">A</text>
+                    <line x1="95" y1="50" x2="120" y2="50" stroke="#64748b" stroke-width="2.5"/>
+                    <circle cx="120" cy="50" r="3" fill="#94a3b8"/><line x1="120" y1="50" ${bClosed} stroke="#38bdf8" stroke-width="3"/><circle cx="155" cy="50" r="3" fill="#94a3b8"/>
+                    <text x="137" y="25" text-anchor="middle" font-size="10" font-family="Fira Code" fill="#94a3b8">B</text>
+                    <line x1="155" y1="50" x2="205" y2="50" stroke="#64748b" stroke-width="2.5"/>
+                `;
+            } else if (type === 'parallel' || type === 'nor') {
+                const aClosed = inputA ? 'x2="145" y2="30"' : 'x2="142" y2="16"';
+                const bClosed = inputB ? 'x2="145" y2="70"' : 'x2="142" y2="56"';
+                circuit = `
+                    <line x1="20" y1="50" x2="70" y2="50" stroke="#64748b" stroke-width="2.5"/>
+                    <path d="M 70 30 L 70 70 M 170 30 L 170 70" stroke="#64748b" stroke-width="2.5"/>
+                    <line x1="70" y1="30" x2="105" y2="30" stroke="#64748b" stroke-width="2"/>
+                    <circle cx="105" cy="30" r="3" fill="#94a3b8"/><line x1="105" y1="30" ${aClosed} stroke="#38bdf8" stroke-width="3"/><circle cx="145" cy="30" r="3" fill="#94a3b8"/>
+                    <line x1="145" y1="30" x2="170" y2="30" stroke="#64748b" stroke-width="2"/>
+                    <text x="90" y="24" font-size="10" font-family="Fira Code" fill="#94a3b8">A</text>
+
+                    <line x1="70" y1="70" x2="105" y2="70" stroke="#64748b" stroke-width="2"/>
+                    <circle cx="105" cy="70" r="3" fill="#94a3b8"/><line x1="105" y1="70" ${bClosed} stroke="#38bdf8" stroke-width="3"/><circle cx="145" cy="70" r="3" fill="#94a3b8"/>
+                    <line x1="145" y1="70" x2="170" y2="70" stroke="#64748b" stroke-width="2"/>
+                    <text x="90" y="64" font-size="10" font-family="Fira Code" fill="#94a3b8">B</text>
+                    <line x1="170" y1="50" x2="205" y2="50" stroke="#64748b" stroke-width="2.5"/>
+                `;
+            } else {
+                const aClosed = inputA ? 'x2="135" y2="50"' : 'x2="132" y2="32"';
+                circuit = `
+                    <line x1="20" y1="50" x2="95" y2="50" stroke="#64748b" stroke-width="2.5"/>
+                    <circle cx="95" cy="50" r="3" fill="#94a3b8"/><line x1="95" y1="50" ${aClosed} stroke="#38bdf8" stroke-width="3"/><circle cx="135" cy="50" r="3" fill="#94a3b8"/>
+                    <text x="115" y="25" text-anchor="middle" font-size="10" font-family="Fira Code" fill="#94a3b8">A=${inputA} / B=${inputB}</text>
+                    <line x1="135" y1="50" x2="205" y2="50" stroke="#64748b" stroke-width="2.5"/>
+                `;
+            }
+
+            document.getElementById('analogy-svg-container').innerHTML = `
+                <svg viewBox="0 0 260 95" class="w-full max-w-[260px] h-auto">
+                    <rect x="8" y="36" width="14" height="28" rx="3" fill="#1e293b" stroke="#eab308" stroke-width="2"/>
+                    <text x="15" y="54" text-anchor="middle" font-size="9" font-weight="bold" fill="#eab308">5V</text>
+                    ${circuit}
+                    ${lampGlow}
+                    <circle cx="220" cy="50" r="14" fill="${lampColor}" stroke="#94a3b8" stroke-width="2"/>
+                    <text x="220" y="78" text-anchor="middle" font-size="9" font-family="Fira Code" fill="#94a3b8">${out ? 'ACESA' : 'APAGADA'}</text>
+                </svg>
+            `;
+        }
+
+        function renderWaveformSVG() {
+            const gate = GATES[currentGateKey];
+            const W = 280, H = 95;
+            const stepW = 30;
+            const drawTrace = (vals, yHigh, yLow, color) => {
+                if (!vals.length) return '';
+                let d = '';
+                vals.forEach((v, i) => {
+                    const x = 32 + i * stepW;
+                    const y = v ? yHigh : yLow;
+                    if (i === 0) d += `M ${x} ${y} L ${x + stepW} ${y}`;
+                    else {
+                        const prevY = vals[i - 1] ? yHigh : yLow;
+                        if (prevY !== y) d += ` L ${x} ${y}`;
+                        d += ` L ${x + stepW} ${y}`;
+                    }
+                });
+                return `<path d="${d}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round"/>`;
+            };
+
+            const aVals = history.map(h => h.a);
+            const bVals = history.map(h => h.b);
+            const sVals = history.map(h => h.s);
+
+            let svg = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto">
+                <text x="6" y="20" font-size="10" font-family="Fira Code" fill="#60a5fa">A</text>
+                ${drawTrace(aVals, 10, 24, '#60a5fa')}
+            `;
+            if (gate.inputs === 2) {
+                svg += `
+                    <text x="6" y="50" font-size="10" font-family="Fira Code" fill="#a855f7">B</text>
+                    ${drawTrace(bVals, 40, 54, '#a855f7')}
+                `;
+            }
+            svg += `
+                <text x="6" y="82" font-size="10" font-family="Fira Code" font-weight="bold" fill="#34d399">S</text>
+                ${drawTrace(sVals, 70, 86, '#34d399')}
+            </svg>`;
+            document.getElementById('waveform-container').innerHTML = svg;
+        }
+
+        function startSweep() {
+            stopSweep();
+            sweepIdx = 0;
+            document.getElementById('status-badge').innerHTML = `<span class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span> Varrendo Tabela`;
+            stepSweep();
+            sweepTimer = setInterval(() => {
+                const max = GATES[currentGateKey].inputs === 1 ? 2 : 4;
+                if (sweepIdx >= max) {
+                    stopSweep();
+                    document.getElementById('status-badge').innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Varredura Concluída`;
+                } else {
+                    stepSweep();
+                }
+            }, 1100);
+        }
+
+        function stepSweep() {
+            const gate = GATES[currentGateKey];
+            const combos = gate.inputs === 1 ? [[0,0], [1,0]] : [[0,0], [0,1], [1,0], [1,1]];
+            const [a, b] = combos[sweepIdx % combos.length];
+            inputA = a;
+            inputB = b;
+            recordHistory();
+            updateAll();
+            const out = computeOutput();
+            appendLog(`[Linha ${ (sweepIdx % combos.length) + 1 }] A=${a}${gate.inputs === 2 ? `, B=${b}` : ''} => S=${out}`);
+            sweepIdx++;
+        }
+
+        function stopSweep() {
+            if (sweepTimer) clearInterval(sweepTimer);
+            sweepTimer = null;
+        }
+
+        function resetGate() {
+            stopSweep();
+            inputA = 0;
+            inputB = 0;
+            history = [];
+            recordHistory();
+            updateAll();
+            document.getElementById('status-badge').innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Modo Manual`;
+            appendLog("Entradas zeradas (A=0, B=0).");
+        }
+
+        function appendLog(msg) {
+            const el = document.getElementById('console-output');
+            if (el.innerHTML.includes('Clique nas chaves')) el.innerHTML = '';
+            const line = document.createElement('div');
+            line.innerText = `>>> ${msg}`;
+            el.appendChild(line);
+            el.scrollTop = el.scrollHeight;
+        }
+
+        function clearConsole() {
+            document.getElementById('console-output').innerHTML = '<div class="text-slate-500 italic">&gt;&gt;&gt; Console limpo.</div>';
+        }
+    </script>
+</body>
+</html>

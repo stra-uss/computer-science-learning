@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PythonVis · Desafios de Algoritmos</title>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(900px 500px at 85% -10%,#1e3a8a44,transparent),#020617;color:#e2e8f0;font:14px/1.5 Inter,system-ui,sans-serif;min-height:100vh}
+header{position:sticky;top:0;z-index:5;background:#0f172af0;border-bottom:1px solid #1e293b;padding:10px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.logo{display:flex;gap:10px;align-items:center;font-weight:800;font-size:16px}
+.logo b{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#2563eb,#eab308);display:grid;place-items:center}
+.logo small{display:block;font-weight:400;color:#94a3b8;font-size:11px}
+main{max-width:1080px;margin:auto;padding:16px}
+.card{background:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:16px}
+.btn{background:#2563eb;color:#fff;border:0;border-radius:9px;padding:9px 14px;font:600 13px Inter,sans-serif;cursor:pointer;transition:transform .1s}
+.btn:active{transform:scale(.95)}.btn.g{background:#334155}.btn.y{background:#ca8a04}.btn.ok{background:#059669}
+.btn:focus-visible,input:focus-visible,.tc:focus-visible,.st:focus-visible{outline:2px solid #eab308;outline-offset:2px}
+input{background:#1e293b;border:1px solid #334155;color:#e2e8f0;border-radius:9px;padding:10px 12px;font:15px 'Fira Code',monospace;width:100%}
+label{font-size:12px;color:#94a3b8;display:block;margin:10px 0 4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.tc{cursor:pointer;text-align:left;color:inherit;font:inherit;transition:border-color .2s,transform .2s}
+.tc:hover{border-color:#eab308;transform:translateY(-2px)}
+.tc h3{margin:6px 0 8px;font-size:14px}
+.dots span{width:13px;height:13px;border-radius:50%;background:#1e293b;border:1px solid #334155;display:inline-block;margin-right:5px}
+.dots .ok{background:#10b981;border-color:#10b981}.dots .no{background:#f43f5e;border-color:#f43f5e}
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0}
+.st{background:#0f172a;border:1px solid #1e293b;color:#e2e8f0;border-radius:10px;padding:8px 4px;cursor:pointer;font:700 15px Inter,sans-serif}
+.st small{display:block;font:400 10px Inter,sans-serif;color:#94a3b8}
+.st.on{border-color:#eab308;background:#eab30820}.st:disabled{opacity:.35;cursor:not-allowed}
+.chip{display:inline-block;border-radius:99px;padding:2px 10px;font-size:11px;font-weight:600;background:#1e293b;color:#94a3b8;margin-right:6px}
+pre{font:13px/1.65 'Fira Code',monospace;background:#020617;border:1px solid #1e293b;border-radius:10px;padding:12px;overflow:auto;margin:10px 0 0;color:#cbd5e1}
+.q{font-size:16px;font-weight:600;margin:12px 0 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:780px){.two{grid-template-columns:1fr}}
+.viz{background:#020617;border:1px solid #1e293b;border-radius:10px;padding:10px;display:flex;align-items:center;justify-content:center;min-height:180px}
+.svg{width:100%;max-height:270px}
+.vars{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.vc{background:#1e293b;border:2px solid #3b82f6;border-radius:12px;padding:8px 18px;text-align:center;animation:pop .5s both}
+.vc i{display:block;font:600 12px 'Fira Code',monospace;color:#eab308;font-style:normal}.vc b{font:700 24px 'Fira Code',monospace}
+.bar{transform-box:fill-box;transform-origin:bottom;animation:grow .7s cubic-bezier(.34,1.3,.64,1) both}
+.pop{transform-box:fill-box;transform-origin:center;animation:pop .45s both}
+.ln,.draw{stroke-dasharray:1;stroke-dashoffset:1;animation:dr 1s forwards}
+@keyframes grow{from{transform:scaleY(0)}}@keyframes pop{from{opacity:0;transform:scale(.6)}}@keyframes dr{to{stroke-dashoffset:0}}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.fb{margin-top:12px;border-radius:10px;padding:10px 12px;font-weight:600}
+.fb.ok{background:#05966922;border:1px solid #059669;color:#6ee7b7;animation:pop .4s}
+.fb.bad{background:#f43f5e22;border:1px solid #f43f5e;color:#fda4af;animation:shake .4s}
+.fb.hint{background:#eab30822;border:1px solid #eab308;color:#fde047}
+.nosel{-webkit-user-select:none;user-select:none}.nosel input{-webkit-user-select:text;user-select:text}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.ov{position:fixed;inset:0;background:#000b;display:grid;place-items:center;z-index:20;padding:12px}
+.md{background:#0f172a;border:1px solid #334155;border-radius:14px;padding:18px;max-width:760px;width:100%;max-height:88vh;overflow:auto}
+table{border-collapse:collapse;width:100%;font:12px 'Fira Code',monospace}td,th{border:1px solid #1e293b;padding:4px 6px;text-align:left}
+textarea{width:100%;height:190px;background:#020617;color:#cbd5e1;border:1px solid #334155;border-radius:9px;padding:10px;font:12px 'Fira Code',monospace}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}.ln,.draw{stroke-dashoffset:0}}
+
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px}
+.stt{font-size:12px;margin-top:10px;color:#94a3b8}.stt b{color:#e2e8f0}
+.vok{color:#6ee7b7}.vbad{color:#fda4af}.vwarn{color:#fde047}td.vok,td.vbad,td.vwarn{font-weight:600}
+.mono{display:block;font:11px/1.5 'Fira Code',monospace;word-break:break-all;background:#020617;border:1px solid #1e293b;border-radius:8px;padding:6px 8px;margin:4px 0 6px;color:#cbd5e1}
+details{margin-top:8px;background:#020617;border:1px solid #1e293b;border-radius:10px;padding:8px 10px}summary{cursor:pointer;font-weight:600}
+code{font:12px 'Fira Code',monospace;color:#fde047}
+</style></head>
+<body>
+<header><div class="logo"><b>🏆</b><div>PythonVis · Desafios<small>13 módulos × 5 desafios · avaliação independente por módulo</small></div></div>
+<div class="row" style="margin:0"><span id="warn" class="chip" style="color:#fda4af"></span><span id="who" class="chip"></span><button class="btn g" onclick="rep()">📄 Relatórios</button><button class="btn g" onclick="gab()">🔑 Professor</button></div></header>
+<main id="app"></main>
+<script>
+/* ===== utilidades ===== */
+const H=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
+const RNG=seed=>{let a=seed;const n=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+return{n,i:(a,b)=>a+Math.floor(n()*(b-a+1)),p:x=>x[Math.floor(n()*x.length)],u:(k,a,b)=>{const s=new Set;while(s.size<k)s.add(a+Math.floor(n()*(b-a+1)));return[...s]},a:(k,a,b)=>Array.from({length:k},()=>a+Math.floor(n()*(b-a+1)))}};
+const sum=v=>v.reduce((a,b)=>a+b,0),rd=x=>Math.round(x*100)/100,L=v=>'['+v.join(', ')+']',srt=v=>v.sort((a,b)=>a-b),esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const clamp=(m,p,N)=>{for(const c of m){p+=c=='D'?1:-1;p=Math.max(0,Math.min(N-1,p))}return p};
+
+/* ===== algoritmos auxiliares ===== */
+const BS=`def busca(v, alvo):\n    lo, hi = 0, len(v) - 1\n    while lo <= hi:\n        meio = (lo + hi) // 2\n        if v[meio] == alvo:\n            return meio\n        elif v[meio] < alvo:\n            lo = meio + 1\n        else:\n            hi = meio - 1\n    return -1\n\n`;
+const bs=(v,t)=>{let lo=0,hi=v.length-1,m=[];while(lo<=hi){let k=(lo+hi)>>1;m.push(k);if(v[k]==t)return{m,i:k};v[k]<t?lo=k+1:hi=k-1}return{m,i:-1}};
+const bub=(v,k=99)=>{v=[...v];let n=v.length,sw=0;for(let i=0;i<n-1&&i<k;i++)for(let j=0;j<n-1-i;j++)if(v[j]>v[j+1]){[v[j],v[j+1]]=[v[j+1],v[j]];sw++}return{v,sw}};
+const bubF=v=>{v=[...v];let c=0,n=v.length;for(let i=0;i<n-1;i++){let t=0;for(let j=0;j<n-1-i;j++){c++;if(v[j]>v[j+1]){[v[j],v[j+1]]=[v[j+1],v[j]];t=1}}if(!t)break}return c};
+const BUB=`for i in range(n - 1):\n    for j in range(n - 1 - i):\n        if v[j] > v[j+1]:\n            v[j], v[j+1] = v[j+1], v[j]`;
+const sd=(a,i,n,c)=>{for(;;){let l=2*i+1,r=l+1,m=i;if(l<n&&a[l]>a[m])m=l;if(r<n&&a[r]>a[m])m=r;if(m==i)return;[a[i],a[m]]=[a[m],a[i]];c.s++;i=m}};
+const build=(a,c)=>{for(let i=(a.length>>1)-1;i>=0;i--)sd(a,i,a.length,c)};
+const mkHeap=(r,n)=>{const a=r.u(n,3,60);build(a,{s:0});return a};
+const fs=(a,b,n)=>{const o=[];for(let i=0;i<n;i++){o.push(a);[a,b]=[b,a+b]}return o};
+const EG=['AB','AC','BC','BD','CD','CE','DE'];
+const gw=r=>{let w;do{w={};EG.forEach(e=>w[e]=r.i(1,9))}while(w.AB==w.AC);return w};
+const dj=w=>{const N='ABCDE',d={A:0,B:1e9,C:1e9,D:1e9,E:1e9},o=[];while(o.length<5){let u=null;for(const n of N)if(!o.includes(n)&&(u===null||d[n]<d[u]))u=n;o.push(u);for(const k in w){const[x,y]=[k[0],k[1]];if(x==u&&!o.includes(y))d[y]=Math.min(d[y],d[u]+w[k]);if(y==u&&!o.includes(x))d[x]=Math.min(d[x],d[u]+w[k])}}return{d,o}};
+const GR=w=>'grafo = '+JSON.stringify(w).replace(/:/g,': ').replace(/,/g,', ')+'  # aresta -> peso (não direcionado)';
+const PZ=['ABC','ACB','BAC','BCA','CAB','CBA'];
+const HAN=`def hanoi(n, o, d, a):\n    if n == 0:\n        return\n    hanoi(n-1, o, a, d)\n    print(f"disco {n}: {o} -> {d}")\n    hanoi(n-1, a, d, o)\n\n`;
+
+/* ===== 13 tópicos × 5 desafios (geradores com semente) ===== */
+const T=[
+{n:'Variáveis e Troca Simples',i:'🔁',g:[
+r=>{let a=r.i(2,9),b=r.i(10,40);return{q:'Qual valor será impresso?',c:`a = ${a}\nb = ${b}\na, b = b, a\nprint(a)`,v:['vars',{a,b}],a:b,h:'A atribuição múltipla troca os dois valores ao mesmo tempo.'}},
+r=>{let x=r.i(3,12),y=r.i(3,12),k=r.i(2,5);return{q:'Qual o valor final de z?',c:`x = ${x}\ny = ${y}\nz = x + y\nz = z * ${k}\nprint(z)`,v:['vars',{x,y}],a:(x+y)*k,h:'Execute linha por linha, atualizando z.'}},
+r=>{let[a,b,c]=r.u(3,1,9);return{q:'O que o print mostra? (valores separados por vírgula)',c:`a, b, c = ${a}, ${b}, ${c}\nt = a\na = b\nb = c\nc = t\nprint(a, b, c)`,v:['vars',{a,b,c}],a:`${b},${c},${a}`,h:'t guarda o valor original de a antes dele ser sobrescrito.'}},
+r=>{let x=r.i(5,15),b=r.i(2,9),m=r.i(2,4),c=r.i(3,10),d=r.i(2,4);return{q:'Qual o valor final de x?',c:`x = ${x}\nx += ${b}\nx *= ${m}\nx -= ${c}\nx //= ${d}\nprint(x)`,v:['vars',{x}],a:Math.floor(((x+b)*m-c)/d),h:'// é divisão inteira (descarta a parte decimal).'}},
+r=>{let a=r.i(10,30),b=r.i(3,9);return{q:'Troca sem variável auxiliar. Qual valor é impresso?',c:`a = ${a}\nb = ${b}\na = a + b\nb = a - b\na = a - b\nc = a - b\nprint(c)`,v:['vars',{a,b}],a:b-a,h:'Descubra quanto valem a e b depois das três linhas de troca.'}}]},
+{n:'Vetor e Laço For (Soma)',i:'📊',g:[
+r=>{let v=r.a(5,2,20);return{q:'Qual a soma impressa?',c:`v = ${L(v)}\ns = 0\nfor x in v:\n    s += x\nprint(s)`,v:['bars',{v}],a:sum(v),h:'Some todos os elementos do vetor.'}},
+r=>{let v=r.a(6,2,25);return{q:'Qual valor é impresso?',c:`v = ${L(v)}\ns = 0\nfor x in v:\n    if x % 2 == 0:\n        s += x\nprint(s)`,v:['bars',{v}],a:sum(v.filter(x=>x%2==0)),h:'Só entram na soma os valores pares.'}},
+r=>{let v=r.u(6,5,40);return{q:'Qual índice (começa em 0) é impresso?',c:`v = ${L(v)}\nm = 0\nfor i in range(len(v)):\n    if v[i] > v[m]:\n        m = i\nprint(m)`,v:['bars',{v}],a:v.indexOf(Math.max(...v)),h:'m guarda a posição do maior valor visto até agora.'}},
+r=>{let v=r.a(7,2,20),s=0;for(let i=1;i<7;i+=2)s+=v[i];return{q:'Qual a soma impressa?',c:`v = ${L(v)}\ns = 0\nfor i in range(1, len(v), 2):\n    s += v[i]\nprint(s)`,v:['bars',{v,hl:[1,3,5]}],a:s,h:'range(1, 7, 2) visita os índices 1, 3 e 5.'}},
+r=>{let v=r.a(8,3,15),lim=r.i(20,40),acc=0,n=0;for(const x of v){acc+=x;n++;if(acc>lim)break}return{q:'Qual valor de n é impresso?',c:`v = ${L(v)}\nlim = ${lim}\nacc = 0\nn = 0\nfor x in v:\n    acc += x\n    n += 1\n    if acc > lim:\n        break\nprint(n)`,v:['bars',{v}],a:n,h:'O laço para assim que o acumulado ULTRAPASSA lim.'}}]},
+{n:'Matriz (Tabela 2D de Notas)',i:'🧮',g:[
+r=>{let m=[0,1,2].map(()=>r.a(3,0,10)),i=r.i(0,2),j=r.i(0,2);return{q:`Quanto vale M[${i}][${j}]?`,c:`M = ${JSON.stringify(m)}\nprint(M[${i}][${j}])`,v:['grid',{m,hl:[[i,j]]}],a:m[i][j],h:'Primeiro índice = linha, segundo = coluna.'}},
+r=>{let m=[0,1,2].map(()=>r.a(3,0,10)),i=r.i(0,2);return{q:'Qual valor é impresso?',c:`M = ${JSON.stringify(m)}\ns = 0\nfor j in range(3):\n    s += M[${i}][j]\nprint(s)`,v:['grid',{m}],a:sum(m[i]),h:`Some a linha ${i} inteira.`}},
+r=>{let m=[0,1,2].map(()=>r.a(3,0,10));return{q:'Qual valor é impresso?',c:`M = ${JSON.stringify(m)}\ns = 0\nfor i in range(3):\n    s += M[i][i]\nprint(s)`,v:['grid',{m,hl:[[0,0],[1,1],[2,2]]}],a:m[0][0]+m[1][1]+m[2][2],h:'M[i][i] percorre a diagonal principal.'}},
+r=>{let m=[0,1,2].map(()=>r.a(4,0,10)),k=r.i(5,8),c=0;m.forEach(l=>l.forEach(x=>{if(x>=k)c++}));return{q:'Qual valor de c é impresso?',c:`M = ${JSON.stringify(m)}\nc = 0\nfor linha in M:\n    for n in linha:\n        if n >= ${k}:\n            c += 1\nprint(c)`,v:['grid',{m}],a:c,h:`Conte quantas células valem ${k} ou mais.`}},
+r=>{let m=[0,1,2,3].map(()=>r.a(4,1,9)),s=0,hl=[];for(let i=0;i<4;i++)for(let j=i+1;j<4;j++){s+=m[i][j];hl.push([i,j])}return{q:'Qual valor de s é impresso?',c:`M = ${JSON.stringify(m)}\ns = 0\nfor i in range(4):\n    for j in range(i + 1, 4):\n        s += M[i][j]\nprint(s)`,v:['grid',{m,hl}],a:s,h:'j > i seleciona apenas os elementos acima da diagonal.'}}]},
+{n:'Jogo: Esquerda/Direita e Ações',i:'🤖',g:[
+r=>{let s=r.i(5,7),m=[...Array(5)].map(()=>r.p('DE')).join(''),f=s+[...m].reduce((a,c)=>a+(c=='D'?1:-1),0);return{q:'Em qual posição o robô termina?',c:`pos = ${s}\nfor c in "${m}":\n    if c == "D":\n        pos += 1\n    else:\n        pos -= 1\nprint(pos)`,v:['track',{N:13,p:s}],a:f,h:'D = direita (+1), E = esquerda (−1).'}},
+r=>{let s=r.i(5,7),a=r.i(1,4),b=r.i(1,4),c=r.i(1,4);return{q:'Em qual posição o robô termina?',c:`pos = ${s}\nfor d, n in [("D", ${a}), ("E", ${b}), ("D", ${c})]:\n    if d == "D":\n        pos += n\n    else:\n        pos -= n\nprint(pos)`,v:['track',{N:14,p:s}],a:s+a-b+c,h:'Cada par (direção, passos) move n casas.'}},
+r=>{let s=r.i(0,3),m=[...Array(9)].map(()=>r.p('DDE')).join('');return{q:'Em qual posição o robô termina? (a pista vai de 0 a 9)',c:`pos = ${s}\nfor c in "${m}":\n    if c == "D":\n        pos = min(9, pos + 1)\n    else:\n        pos = max(0, pos - 1)\nprint(pos)`,v:['track',{N:10,p:s}],a:clamp(m,s,10),h:'min/max impedem o robô de sair da pista.'}},
+r=>{let s=r.i(0,2),n=r.i(5,8),k=r.i(2,4),p=s;for(let i=0;i<n;i++)p+=i%2==0?k:-1;return{q:'Qual posição final é impressa?',c:`pos = ${s}\nfor i in range(${n}):\n    if i % 2 == 0:\n        pos += ${k}\n    else:\n        pos -= 1\nprint(pos)`,v:['track',{N:20,p:s}],a:p,h:'Índices pares avançam; ímpares recuam.'}},
+r=>{let s=r.i(2,5),co=r.u(4,0,9).filter(x=>x!=s).slice(0,3),m=[...Array(9)].map(()=>r.p('DE')).join(''),p=s,got=new Set;for(const c of m){p=Math.max(0,Math.min(9,p+(c=='D'?1:-1)));if(co.includes(p))got.add(p)}return{q:'Quantas moedas diferentes o robô coleta?',c:`moedas = ${L(srt([...co]))}\npos = ${s}\ncoletadas = set()\nfor c in "${m}":\n    pos += 1 if c == "D" else -1\n    pos = max(0, min(9, pos))\n    if pos in moedas:\n        coletadas.add(pos)\nprint(len(coletadas))`,v:['track',{N:10,p:s,coins:co}],a:got.size,h:'Um set não repete: passar duas vezes na mesma moeda conta 1.'}}]},
+{n:'Laço While: Poupança com Juros',i:'💰',g:[
+r=>{let C=r.p([1000,2000,5000]),t=r.p([2,5,10]);return{q:'Qual o saldo impresso após 1 mês?',c:`saldo = ${C}\ntaxa = ${t}  # % ao mês\nsaldo = saldo * (1 + taxa/100)\nprint(saldo)`,v:['line',{pts:[C]}],a:rd(C*(1+t/100)),h:`Multiplique por 1,${String(t).padStart(2,'0')}.`}},
+r=>{let C=r.p([1000,2000]),t=r.p([5,10]),n=r.i(2,3),s=C,p=[C];for(let i=0;i<n;i++){s*=1+t/100;p.push(s)}return{q:'Qual o valor impresso? (2 casas decimais)',c:`saldo = ${C}\nfor _ in range(${n}):\n    saldo *= 1 + ${t}/100\nprint(round(saldo, 2))`,v:['line',{pts:p.slice(0,2)}],a:rd(s),h:'Juros compostos: cada mês rende sobre o saldo já corrigido.'}},
+r=>{let C=1000,t=r.p([5,10]),meta=C*r.p([1.5,2]),s=C,m=0;while(s<meta){s*=1+t/100;m++}return{q:'Qual valor de meses é impresso?',c:`saldo = ${C}\nmeta = ${meta}\nmeses = 0\nwhile saldo < meta:\n    saldo *= 1 + ${t}/100\n    meses += 1\nprint(meses)`,v:['line',{pts:[C,C*(1+t/100),C*(1+t/100)**2],meta}],a:m,h:'Simule mês a mês até o saldo alcançar a meta.'}},
+r=>{let C=1000,t=r.p([5,10]),D=r.p([100,200]),n=r.i(3,4),s=C,p=[C];for(let i=0;i<n;i++){s=s*(1+t/100)+D;p.push(s)}return{q:'Qual o saldo impresso? (2 casas decimais)',c:`saldo = ${C}\nfor _ in range(${n}):\n    saldo = saldo * (1 + ${t}/100) + ${D}\nprint(round(saldo, 2))`,v:['line',{pts:p.slice(0,3)}],a:rd(s),h:'Primeiro aplica o rendimento, depois soma o depósito.'}},
+r=>{let C=r.p([2000,3000]),t=10,sq=r.i(50,150),meta=C+r.i(5,9)*100,s=C,m=0,p=[C];while(s<meta&&m<200){s=s*(1+t/100)-sq;m++;if(m<4)p.push(s)}return{q:'Qual valor de meses é impresso?',c:`saldo = ${C}\nmeta = ${meta}\nmeses = 0\nwhile saldo < meta:\n    saldo = saldo * (1 + ${t}/100) - ${sq}\n    meses += 1\nprint(meses)`,v:['line',{pts:p,meta}],a:m,h:'O saque mensal reduz o ganho líquido a cada passo.'}}]},
+{n:'Funções: Maior Nota e Média',i:'🧩',g:[
+r=>{let v=r.a(5,3,10);return{q:'Qual valor é impresso?',c:`def maior(n):\n    m = n[0]\n    for x in n:\n        if x > m:\n            m = x\n    return m\n\nnotas = ${L(v)}\nprint(maior(notas))`,v:['bars',{v}],a:Math.max(...v),h:'A função devolve a maior nota da lista.'}},
+r=>{let v=r.a(4,4,10);return{q:'Qual a média impressa?',c:`def media(n):\n    return sum(n) / len(n)\n\nnotas = ${L(v)}\nprint(media(notas))`,v:['bars',{v}],a:sum(v)/4,h:'Soma das notas dividida pela quantidade.'}},
+r=>{let v=r.a(6,3,10),m=sum(v)/6;return{q:'Qual valor é impresso?',c:`def acima(n):\n    m = sum(n) / len(n)\n    c = 0\n    for x in n:\n        if x > m:\n            c += 1\n    return c\n\nprint(acima(${L(v)}))`,v:['bars',{v}],a:v.filter(x=>x>m).length,h:'Calcule a média primeiro; depois conte quem está acima dela.'}},
+r=>{let v=r.a(6,1,10);return{q:'Qual valor é impresso?',c:`def amplitude(n):\n    return max(n) - min(n)\n\nprint(amplitude(${L(v)}))`,v:['bars',{v}],a:Math.max(...v)-Math.min(...v),h:'Maior menos menor.'}},
+r=>{let a=r.i(4,10),b=r.i(4,10),c=r.i(4,10);return{q:'Qual a nota final impressa?',c:`def final(p1, p2, p3):\n    return (p1*2 + p2*3 + p3*5) / 10\n\nprint(final(${a}, ${b}, ${c}))`,v:['bars',{v:[a,b,c]}],a:(a*2+b*3+c*5)/10,h:'Média ponderada: pesos 2, 3 e 5 (somam 10).'}}]},
+{n:'Sequência de Fibonacci',i:'🌀',g:[
+r=>{let n=r.i(6,9);return{q:'Qual valor de a é impresso?',c:`n = ${n}\na, b = 0, 1\nfor _ in range(n):\n    a, b = b, a + b\nprint(a)`,v:['line',{pts:fs(0,1,5)}],a:fs(0,1,n+1)[n],h:'Sequência: 0, 1, 1, 2, 3, 5, 8…'}},
+r=>{let a=r.i(1,4),b=r.i(1,5),n=r.i(5,7);return{q:'Qual valor de a é impresso?',c:`n = ${n}\na, b = ${a}, ${b}\nfor _ in range(n):\n    a, b = b, a + b\nprint(a)`,v:['line',{pts:fs(a,b,4)}],a:fs(a,b,n+1)[n],h:'Mesma lógica, mas começando com outros dois valores.'}},
+r=>{let a=r.i(0,3),b=r.i(1,3),n=r.i(6,9);return{q:'Qual valor de s é impresso?',c:`n = ${n}\na, b = ${a}, ${b}\ns = 0\nfor _ in range(n):\n    s += a\n    a, b = b, a + b\nprint(s)`,v:['line',{pts:fs(a,b,5)}],a:sum(fs(a,b,n)),h:'Some os n primeiros termos (começando por a).'}},
+r=>{let lim=r.i(100,500),a=0,b=1,c=0;while(a<=lim){if(a%2==0)c++;[a,b]=[b,a+b]}return{q:'Qual valor de c é impresso?',c:`lim = ${lim}\na, b = 0, 1\nc = 0\nwhile a <= lim:\n    if a % 2 == 0:\n        c += 1\n    a, b = b, a + b\nprint(c)`,v:['line',{pts:fs(0,1,9)}],a:c,h:'Conte os termos pares que não passam de lim.'}},
+r=>{let a=r.i(1,4),b=r.i(2,5),lim=r.i(60,200),x=a,y=b,s=[a,b];while(x<=lim){[x,y]=[y,x+y]}return{q:'Qual valor de a é impresso?',c:`lim = ${lim}\na, b = ${a}, ${b}\nwhile a <= lim:\n    a, b = b, a + b\nprint(a)`,v:['line',{pts:fs(a,b,5)}],a:x,h:'O primeiro termo estritamente maior que lim.'}}]},
+{n:'Busca Binária',i:'🔍',g:[
+r=>{let v=srt(r.u(7,1,60)),t=v[r.i(0,6)];return{q:'Na 1ª iteração, qual valor v[meio] é comparado com o alvo?',c:BS+`v = ${L(v)}\nprint(busca(v, ${t}))`,v:['bars',{v}],a:v[3],h:'Com 7 elementos: meio = (0 + 6) // 2.'}},
+r=>{let v=srt(r.u(9,1,70)),t=v[r.i(0,8)];return{q:'Qual valor é impresso?',c:BS+`v = ${L(v)}\nprint(busca(v, ${t}))`,v:['bars',{v}],a:v.indexOf(t),h:'A função devolve o ÍNDICE do alvo.'}},
+r=>{let v=srt(r.u(r.i(9,13),1,80)),t=v[r.i(0,v.length-1)];return{q:'Quantas vezes o laço while executa?',c:BS+`v = ${L(v)}\nprint(busca(v, ${t}))`,v:['bars',{v}],a:bs(v,t).m.length,h:'Conte cada cálculo de "meio" até encontrar o alvo.'}},
+r=>{let v=srt(r.u(15,1,99)),t=v[r.i(0,14)];return{q:'Quais índices "meio" são visitados, em ordem? (ex: 7,3,5)',c:BS+`v = ${L(v)}\nprint(busca(v, ${t}))`,v:['bars',{v}],a:bs(v,t).m.join(','),h:'O primeiro meio é 7; depois a busca vai para a esquerda ou direita.'}},
+r=>{let v=srt(r.u(r.i(8,12),1,60)),t;do{t=r.i(1,60)}while(v.includes(t));return{q:`Alvo ${t} não existe. Quantas vezes o laço while executa?`,c:BS+`v = ${L(v)}\nprint(busca(v, ${t}))`,v:['bars',{v}],a:bs(v,t).m.length,h:'O laço termina quando lo passa de hi.'}}]},
+{n:'Bubble Sort',i:'🫧',g:[
+r=>{let v=r.u(5,1,50);return{q:'Após a 1ª passada (i = 0), qual valor está na última posição?',c:`v = ${L(v)}\nn = len(v)\n${BUB}`,v:['bars',{v}],a:Math.max(...v),h:'A cada passada o maior valor "sobe" até o fim.'}},
+r=>{let v=r.u(5,1,50);return{q:'Como fica a lista após a 1ª passada? (separe por vírgula)',c:`n = ${v.length}\nv = ${L(v)}\n# apenas a passada i = 0\nfor j in range(n - 1):\n    if v[j] > v[j+1]:\n        v[j], v[j+1] = v[j+1], v[j]\nprint(v)`,v:['bars',{v}],a:bub(v,1).v.join(','),h:'Compare pares vizinhos da esquerda para a direita.'}},
+r=>{let v=r.u(6,1,50);return{q:'Como fica a lista após as 2 primeiras passadas (i = 0 e i = 1)?',c:`n = ${v.length}\nv = ${L(v)}\n${BUB.split('\n').map(l=>l).join('\n')}\n# interrompa após i = 1`,v:['bars',{v}],a:bub(v,2).v.join(','),h:'A 2ª passada não precisa olhar o último elemento.'}},
+r=>{let v=r.u(6,1,50);return{q:'Quantas trocas são feitas no total até a lista ficar ordenada?',c:`n = ${v.length}\nv = ${L(v)}\ntrocas = 0\n${BUB.replace('            v[j], v[j+1] = v[j+1], v[j]','            v[j], v[j+1] = v[j+1], v[j]\n            trocas += 1')}\nprint(trocas)`,v:['bars',{v}],a:bub(v).sw,h:'Cada troca elimina exatamente uma inversão (par fora de ordem).'}},
+r=>{let v=srt(r.u(6,1,50)),j=r.i(0,4);[v[j],v[j+1]]=[v[j+1],v[j]];return{q:'Quantas comparações (valor de c) são feitas? Há parada antecipada.',c:`n = ${v.length}\nv = ${L(v)}\nc = 0\nfor i in range(n - 1):\n    trocou = False\n    for j in range(n - 1 - i):\n        c += 1\n        if v[j] > v[j+1]:\n            v[j], v[j+1] = v[j+1], v[j]\n            trocou = True\n    if not trocou:\n        break\nprint(c)`,v:['bars',{v}],a:bubF(v),h:'Se uma passada inteira não troca nada, o algoritmo para.'}}]},
+{n:'Recursão: Fatorial e Pilha',i:'📚',g:[
+r=>{let n=r.i(3,6),f=[];for(let k=n;k>=1;k--)f.push(`fat(${k})`);let x=1;for(let k=2;k<=n;k++)x*=k;return{q:'Qual valor é impresso?',c:`def fat(n):\n    if n <= 1:\n        return 1\n    return n * fat(n - 1)\n\nprint(fat(${n}))`,v:['stack',{f}],a:x,h:'fat(n) = n × (n−1) × … × 1'}},
+r=>{let n=r.i(4,8);return{q:'Quantas chamadas a fat (contando a 1ª) são feitas?',c:`def fat(n):\n    if n <= 1:\n        return 1\n    return n * fat(n - 1)\n\nprint(fat(${n}))`,v:['stack',{f:[`fat(${n})`]}],a:n,h:'A pilha cresce de fat(n) até fat(1).'}},
+r=>{let n=r.i(5,9);return{q:'Qual valor é impresso?',c:`def soma(n):\n    if n == 0:\n        return 0\n    return n + soma(n - 1)\n\nprint(soma(${n}))`,v:['stack',{f:[`soma(${n})`,`soma(${n-1})`,'...']}],a:n*(n+1)/2,h:'Soma de 1 até n.'}},
+r=>{let b=r.i(2,4),e=r.i(3,5),f=[];for(let k=e;k>=0;k--)f.push(`pot(${b},${k})`);return{q:'Qual valor é impresso?',c:`def pot(b, e):\n    if e == 0:\n        return 1\n    return b * pot(b, e - 1)\n\nprint(pot(${b}, ${e}))`,v:['stack',{f}],a:b**e,h:'Cada chamada multiplica mais uma vez por b.'}},
+r=>{let a=r.i(20,90),b=r.i(8,19),x=a,y=b,k=1;while(y){[x,y]=[y,x%y];k++}return{q:'Quantas chamadas a mdc (contando a 1ª) são feitas?',c:`def mdc(a, b):\n    if b == 0:\n        return a\n    return mdc(b, a % b)\n\nprint(mdc(${a}, ${b}))`,v:['stack',{f:[`mdc(${a},${b})`]}],a:k,h:'Chame mdc(b, a % b) até o segundo argumento zerar; conte todas.'}}]},
+{n:'Torre de Hanói',i:'🗼',g:[
+r=>{let n=r.i(2,3),P=r.p(PZ);return{q:'Quantas linhas esta chamada imprime?',c:HAN+`hanoi(${n}, "${P[0]}", "${P[1]}", "${P[2]}")`,v:['hanoi',{n,o:'ABC'.indexOf(P[0]),d:'ABC'.indexOf(P[1])}],a:2**n-1,h:'Cada print é um movimento de disco.'}},
+r=>{let n=r.i(4,6),P=r.p(PZ);return{q:'Quantas linhas esta chamada imprime?',c:HAN+`hanoi(${n}, "${P[0]}", "${P[1]}", "${P[2]}")`,v:['hanoi',{n,o:'ABC'.indexOf(P[0]),d:'ABC'.indexOf(P[1])}],a:2**n-1,h:'Mínimo de movimentos: 2ⁿ − 1.'}},
+r=>{let n=r.i(3,6),P=r.p(PZ);return{q:'Para qual pino (letra) vai o disco 1 no 1º movimento impresso?',c:HAN+`hanoi(${n}, "${P[0]}", "${P[1]}", "${P[2]}")`,v:['hanoi',{n,o:'ABC'.indexOf(P[0]),d:'ABC'.indexOf(P[1])}],a:n%2?P[1]:P[2],h:'Teste com n = 1 e n = 2 e procure o padrão (ímpar / par).'}},
+r=>{let n=r.i(4,6),P=r.p(PZ);return{q:'Quantas linhas impressas começam com "disco 1"?',c:HAN+`hanoi(${n}, "${P[0]}", "${P[1]}", "${P[2]}")`,v:['hanoi',{n,o:'ABC'.indexOf(P[0]),d:'ABC'.indexOf(P[1])}],a:2**(n-1),h:'O menor disco se move a cada dois movimentos.'}},
+r=>{let n=r.i(5,7),k=r.i(2,n-1),P=r.p(PZ);return{q:`Quantas linhas impressas começam com "disco ${k}"?`,c:HAN+`hanoi(${n}, "${P[0]}", "${P[1]}", "${P[2]}")`,v:['hanoi',{n,o:'ABC'.indexOf(P[0]),d:'ABC'.indexOf(P[1])}],a:2**(n-k),h:'O disco n se move 1 vez; cada disco menor se move o dobro do anterior.'}}]},
+{n:'Heapsort: Ordenação com Árvore',i:'🌳',g:[
+r=>{let h=mkHeap(r,10),i=r.i(1,4);return{q:`Num heap guardado em vetor, qual o ÍNDICE do filho esquerdo do nó i = ${i}? (destacado)`,v:['tree',{v:h,hl:[i]}],a:2*i+1,h:'Filho esquerdo = 2i + 1.'}},
+r=>{let h=mkHeap(r,10),i=r.i(5,9);return{q:`Qual o ÍNDICE do pai do nó i = ${i}? (destacado)`,v:['tree',{v:h,hl:[i]}],a:(i-1)>>1,h:'Pai = (i − 1) // 2.'}},
+r=>{let h=mkHeap(r,9),i=r.i(0,3);return{q:`Quais os valores dos filhos do nó de índice ${i}? (esquerdo,direito)`,c:`heap = ${L(h)}\ni = ${i}\nprint(heap[2*i + 1], heap[2*i + 2])`,v:['tree',{v:h,hl:[i]}],a:`${h[2*i+1]},${h[2*i+2]}`,h:'Os filhos ficam nos índices 2i+1 e 2i+2.'}},
+r=>{let h=mkHeap(r,7),a=[...h];a[0]=a.pop();sd(a,0,a.length,{s:0});return{q:'Extraia o máximo e restaure o max-heap. Como fica o vetor? (separe por vírgula)',c:`heap = ${L(h)}\nheap[0] = heap.pop()   # último vai para a raiz\n# afunde a raiz até restaurar o max-heap\nprint(heap)`,v:['tree',{v:h}],a:a.join(','),h:'Troque a raiz pelo MAIOR dos filhos, repetidamente.'}},
+r=>{let v=r.u(6,1,50),a=[...v],c={s:0};build(a,c);return{q:'Quantas trocas são feitas ao transformar o vetor em max-heap?',c:`v = ${L(v)}\nn = len(v)\nfor i in range(n//2 - 1, -1, -1):\n    afundar(v, i, n)   # cada troca conta 1`,v:['tree',{v}],a:c.s,h:'Comece pelo último nó que tem filhos (índice 2) e suba até a raiz.'}}]},
+{n:'Dijkstra: Menor Caminho',i:'🗺️',g:[
+r=>{let w=gw(r),e=r.p(EG);return{q:`Qual o peso da aresta ${e[0]}–${e[1]}?`,c:GR(w),v:['graph',{w}],a:w[e],h:'Leia o número sobre a aresta no gráfico.'}},
+r=>{let w=gw(r);return{q:'Saindo de A, qual vizinho (B ou C) tem a menor distância inicial?',c:GR(w),v:['graph',{w}],a:w.AB<w.AC?'B':'C',h:'Compare os pesos de A–B e A–C.'}},
+r=>{let w=gw(r);return{q:'Qual o custo total do caminho A → B → D → E?',c:GR(w),v:['graph',{w,path:['A','B','D','E']}],a:w.AB+w.BD+w.DE,h:'Some as três arestas destacadas.'}},
+r=>{let w=gw(r);return{q:'Qual a menor distância de A até D?',c:GR(w)+'\n# execute Dijkstra a partir de A\nprint(dist["D"])',v:['graph',{w}],a:dj(w).d.D,h:'Teste A→B→D, A→C→D e A→B→C→D.'}},
+r=>{let w=gw(r);return{q:'Em que ordem Dijkstra finaliza os nós? Empate: ordem alfabética. (ex: A,C,B,D,E)',c:GR(w)+'\n# fila de prioridade começa com A (dist 0)',v:['graph',{w}],a:dj(w).o.join(','),h:'Sempre finalize o nó não visitado de menor distância atual.'}}]}
+];
+
+/* ===== visualizações (SVG animado) ===== */
+const sv=(w,h,b)=>`<svg viewBox="0 0 ${w} ${h}" class="svg" role="img">${b}</svg>`;
+const tx=(x,y,t,c='#e2e8f0',s=13,a='middle')=>`<text x="${x}" y="${y}" fill="${c}" font-size="${s}" text-anchor="${a}" font-family="Fira Code,monospace" font-weight="600">${t}</text>`;
+const GP={A:[50,100],B:[170,35],C:[170,165],D:[320,35],E:[320,165]};
+const VZ={
+vars:d=>`<div class="vars">${Object.keys(d).map((k,i)=>`<div class="vc" style="animation-delay:${i*.12}s"><i>${k}</i><b>${d[k]}</b></div>`).join('')}</div>`,
+bars:d=>{const v=d.v,n=v.length,W=560,sl=W/n,bw=Math.min(54,sl-10),mx=Math.max(...v);return sv(W,200,v.map((x,i)=>{const h=Math.max(8,x/mx*140),X=i*sl+(sl-bw)/2,hl=(d.hl||[]).includes(i);return`<rect class="bar" style="animation-delay:${i*.07}s" x="${X}" y="${165-h}" width="${bw}" height="${h}" rx="6" fill="${hl?'#eab308':'#3b82f6'}"/>`+tx(X+bw/2,159-h,x)+tx(X+bw/2,186,i,'#64748b',11)}).join(''))},
+grid:d=>{const m=d.m,R=m.length,C=m[0].length,c=56;return sv(C*c+50,R*c+34,[...Array(C)].map((_,j)=>tx(46+j*c+c/2-2,16,'j='+j,'#64748b',11)).join('')+m.map((row,i)=>tx(20,24+i*c+c/2+2,'i='+i,'#64748b',11)+row.map((x,j)=>{const hl=(d.hl||[]).some(p=>p[0]==i&&p[1]==j);return`<rect class="pop" style="animation-delay:${(i*C+j)*.04}s" x="${44+j*c}" y="${24+i*c}" width="${c-4}" height="${c-4}" rx="8" fill="${hl?'#eab308':'#1e293b'}" stroke="#334155"/>`+tx(44+j*c+(c-4)/2,24+i*c+(c-4)/2+5,x,hl?'#0f172a':'#e2e8f0',16)}).join('')).join(''))},
+line:d=>{const p=d.pts,mx=Math.max(...p,d.meta||0)*1.1,mn=Math.min(...p,0),st=500/Math.max(1,p.length-1),Y=v=>170-(v-mn)/(mx-mn||1)*140;let s=`<line x1="40" y1="170" x2="550" y2="170" stroke="#334155"/>`;if(d.meta)s+=`<line x1="40" x2="550" y1="${Y(d.meta)}" y2="${Y(d.meta)}" stroke="#10b981" stroke-dasharray="6 5"/>`+tx(548,Y(d.meta)-6,'meta = '+d.meta,'#10b981',11,'end');s+=`<polyline class="draw" pathLength="1" fill="none" stroke="#3b82f6" stroke-width="3" points="${p.map((v,i)=>(40+i*st)+','+Y(v)).join(' ')}"/>`;p.forEach((v,i)=>s+=`<circle class="pop" style="animation-delay:${.2+i*.1}s" cx="${40+i*st}" cy="${Y(v)}" r="5" fill="#eab308"/>`+tx(40+i*st,188,i,'#64748b',11));return sv(560,200,s)},
+stack:d=>{const f=d.f,h=34;return sv(360,f.length*h+24,f.map((s,i)=>`<rect class="pop" style="animation-delay:${i*.15}s" x="40" y="${10+(f.length-1-i)*h}" width="280" height="${h-5}" rx="7" fill="${i==f.length-1?'#eab30833':'#1e293b'}" stroke="${i==f.length-1?'#eab308':'#3b82f6'}"/>`+tx(180,10+(f.length-1-i)*h+(h-5)/2+5,s)).join('')+tx(180,f.length*h+20,'▲ topo da pilha','#64748b',11))},
+hanoi:d=>{let s='';for(let p=0;p<3;p++){const cx=80+p*160;s+=`<rect x="${cx-3}" y="30" width="6" height="130" rx="3" fill="#475569"/><rect x="${cx-70}" y="160" width="140" height="6" rx="3" fill="#475569"/>`+tx(cx,185,'ABC'[p]+(p==d.o?' origem':p==d.d?' destino':''),p==d.o?'#eab308':p==d.d?'#10b981':'#94a3b8',12)}for(let k=0;k<d.n;k++){const w=24+(d.n-k)*(108/d.n);s+=`<rect class="pop" style="animation-delay:${k*.1}s" x="${80+d.o*160-w/2}" y="${160-(k+1)*16}" width="${w}" height="14" rx="5" fill="hsl(${k*45+30} 80% 55%)"/>`}return sv(480,195,s)},
+tree:d=>{const v=d.v,W=560,pos=i=>{const l=Math.floor(Math.log2(i+1)),m=1<<l;return[W*(i+1-m+.5)/m,34+l*58]};let s='';for(let i=1;i<v.length;i++){const[a,b]=pos((i-1)>>1),[c,e]=pos(i);s+=`<line x1="${a}" y1="${b}" x2="${c}" y2="${e}" stroke="#475569" stroke-width="2"/>`}v.forEach((x,i)=>{const[a,b]=pos(i),hl=(d.hl||[]).includes(i);s+=`<g class="pop" style="animation-delay:${i*.07}s"><circle cx="${a}" cy="${b}" r="20" fill="${hl?'#eab308':'#1e293b'}" stroke="${hl?'#fde047':'#3b82f6'}" stroke-width="2"/>`+tx(a,b+5,x,hl?'#0f172a':'#e2e8f0',14)+tx(a+24,b-14,i,'#64748b',10)+'</g>'});return sv(W,Math.floor(Math.log2(v.length))*58+80,s)},
+graph:d=>{const hp=d.path||[];let s='';for(const k in d.w){const[a,b]=[GP[k[0]],GP[k[1]]],on=hp.some((x,i)=>i<hp.length-1&&(x+hp[i+1]==k||hp[i+1]+x==k));s+=`<line class="ln" pathLength="1" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${on?'#eab308':'#475569'}" stroke-width="${on?4:2.5}"/>`;const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;s+=`<rect x="${mx-12}" y="${my-11}" width="24" height="20" rx="6" fill="#020617"/>`+tx(mx,my+4,d.w[k],'#fb7185',13)}for(const n in GP)s+=`<g class="pop"><circle cx="${GP[n][0]}" cy="${GP[n][1]}" r="22" fill="#1e293b" stroke="#3b82f6" stroke-width="2.5"/>`+tx(GP[n][0],GP[n][1]+6,n,'#e2e8f0',17)+'</g>';return sv(380,200,s)},
+track:d=>{const N=d.N,c=Math.min(44,540/N),W=N*c+20;let s='';for(let i=0;i<N;i++){const x=10+i*c;s+=`<rect class="pop" style="animation-delay:${i*.02}s" x="${x}" y="34" width="${c-3}" height="${c-3}" rx="6" fill="#1e293b" stroke="#334155"/>`+tx(x+(c-3)/2,34+c+10,i,'#64748b',10);if((d.coins||[]).includes(i))s+=tx(x+(c-3)/2,34+c/2+6,'🪙','#fff',16)}s+=tx(10+d.p*c+(c-3)/2,26,'🤖','#fff',22);return sv(W,34+c+20,s)}
+};
+
+
+/* ===== configuração do professor (TROQUE antes de distribuir: 🔑 Professor ▸ Configuração) ===== */
+const SEGREDO='segredo-padrao-troque-me';   /* chave dos selos de autenticidade dos relatórios */
+const PIN_SHA='93393b7534d82893093358ef0e439ddbbf0a58e8e442d6da6589bcf84d51b659'; /* SHA-256 do PIN do professor (PIN inicial: prof123) */
+const PADRAO=SEGREDO==='segredo-padrao-troque-me';
+
+/* ===== criptografia: SHA-256 e HMAC em JS puro (não depende de crypto.subtle: funciona em file://, http:// e offline) ===== */
+const u8=s=>new TextEncoder().encode(s),hx=b=>Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');
+const b64u=b=>{let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const ub64u=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';return Uint8Array.from(atob(t),c=>c.charCodeAt(0))};
+const K256=new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+function sha(m){const H=new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]),l=m.length,n=((l+9+63)>>6)<<6,p=new Uint8Array(n);p.set(m);p[l]=128;
+const dv=new DataView(p.buffer);dv.setUint32(n-8,Math.floor(l/0x20000000));dv.setUint32(n-4,(l<<3)>>>0);const w=new Uint32Array(64);
+for(let o=0;o<n;o+=64){for(let i=0;i<16;i++)w[i]=dv.getUint32(o+4*i);
+for(let i=16;i<64;i++){const a=w[i-15],b=w[i-2];w[i]=(w[i-16]+(((a>>>7)|(a<<25))^((a>>>18)|(a<<14))^(a>>>3))+w[i-7]+(((b>>>17)|(b<<15))^((b>>>19)|(b<<13))^(b>>>10)))|0}
+let a=H[0],b=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+for(let i=0;i<64;i++){const t1=(h+(((e>>>6)|(e<<26))^((e>>>11)|(e<<21))^((e>>>25)|(e<<7)))+((e&f)^(~e&g))+K256[i]+w[i])|0,t2=((((a>>>2)|(a<<30))^((a>>>13)|(a<<19))^((a>>>22)|(a<<10)))+((a&b)^(a&c)^(b&c)))|0;h=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0}
+H[0]+=a;H[1]+=b;H[2]+=c;H[3]+=d;H[4]+=e;H[5]+=f;H[6]+=g;H[7]+=h}
+const out=new Uint8Array(32),ov=new DataView(out.buffer);H.forEach((x,i)=>ov.setUint32(4*i,x));return out}
+function hmac(k,m){if(k.length>64)k=sha(k);const a=new Uint8Array(64+m.length),b=new Uint8Array(96);a.fill(54,0,64);b.fill(92,0,64);for(let i=0;i<k.length;i++){a[i]^=k[i];b[i]^=k[i]}a.set(m,64);b.set(sha(a),64);return sha(b)}
+const mac=(k,s)=>hmac(typeof k=='string'?u8(k):k,u8(s));
+const KID=hx(sha(u8('keyid|'+SEGREDO))).slice(0,8);   /* identifica qual segredo selou o relatório */
+/* chave do módulo: presa à identidade (nome+turma+prova+módulo) -> selo de um aluno não vale para outro */
+const kmod=(n,tm,c,t)=>mac(SEGREDO,JSON.stringify(['mod',String(n).trim().toLowerCase(),String(tm).trim().toUpperCase(),String(c).trim().toUpperCase(),t]));
+
+
+/* ===== pontuação por módulo (cada módulo = uma avaliação independente, nota 0–10) ===== */
+const LV=[{n:'Básico 1',c:'#10b981'},{n:'Básico 2',c:'#10b981'},{n:'Básico 3',c:'#10b981'},{n:'Básico → Interm.',c:'#eab308'},{n:'Intermediário',c:'#f43f5e'}];
+const W=[1,1,1,1.5,2];                                   /* pesos dos 5 desafios (soma 6,5) */
+const W10=[10,10,10,15,20],MU=[100,70,50],PMAX=650000;   /* mesmos pesos em inteiros: a nota é calculada sem ponto flutuante */
+const gen=(n,c,t,l)=>T[t].g[l](RNG(H(`${n.trim().toLowerCase()}|${c.trim().toUpperCase()}|${t}|${l}`)));
+const eq=(a,u)=>{const f=x=>String(x).toLowerCase().replace(/[\s\[\]()]/g,'');a=f(a);u=f(u);if(a.includes(',')||/[a-z]/.test(a))return a===u;if(!/^-?\d+([.,]\d+)?$/.test(u))return false;return Math.abs(parseFloat(u.replace(',','.'))-parseFloat(a))<0.011};
+const fmt=c=>(c/100).toFixed(2).replace('.',','),pp=x=>(x/100000).toFixed(2).replace('.',','),p2=n=>String(n).padStart(2,'0');
+const dtf=ts=>{const d=new Date((ts-10800)*1000);return`${p2(d.getUTCDate())}/${p2(d.getUTCMonth()+1)}/${d.getUTCFullYear()} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}:${p2(d.getUTCSeconds())}`}; /* sempre UTC−03:00: o PDF não depende do fuso de quem o gera */
+const dur=s=>{s=Math.max(0,s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return(h?h+' h ':'')+m+' min '+s%60+' s'};
+/* L = 5 desafios: [[ [resposta,segundos],... até 3 ], dica(0/1)].  Recalcula TUDO a partir das respostas brutas. */
+function judge(nome,code,t,L){let P=0;const lv=[];
+for(let l=0;l<5;l++){const e=L[l]||[[],0],a=e[0],h=e[1]?1:0,c=gen(nome,code,t,l);let att=0,ok=false;
+for(let i=0;i<a.length&&i<3;i++){att=i+1;if(eq(c.a,a[i][0])){ok=true;break}}
+const done=ok||a.length>=3,pts=ok?W10[l]*MU[att-1]*(h?80:100):0;P+=pts;lv.push({att,ok,done,h,pts,n:a.length})}
+return{P,lv,nota:Math.floor((2000*P+PMAX)/(2*PMAX))}}   /* nota em centésimos, arredondada p/ cima na metade */
+/* indicadores de integridade: informativos (não alteram a nota) */
+function flags(rec,j){const f=[],nome=rec[2],code=rec[4],t=rec[5],ini=rec[6],fim=rec[7],blur=rec[8],L=rec[9];let fast=0,extra=0,seq=0,tl=0;
+if(blur>0)f.push(`Saiu da aba/janela ${blur} vez(es) durante a avaliação.`);
+for(let l=0;l<5;l++){const a=L[l][0],c=gen(nome,code,t,l);let hit=-1;for(let i=0;i<a.length;i++)if(eq(c.a,a[i][0])){hit=i;break}
+if(hit>=0&&hit<a.length-1)extra++;if(a.length>3)extra++;if(hit>=0&&l>=3&&a[hit][1]<8)fast++;if(l>0&&a.length&&!j.lv[l-1].done)seq++;tl+=a.reduce((m,x)=>Math.max(m,x[1]),0)}
+if(fast)f.push(`${fast} resposta(s) correta(s) em menos de 8 s nos desafios 4 e 5.`);
+if(extra)f.push('Há tentativas registradas depois do acerto ou acima do limite de 3.');
+if(seq)f.push('Desafio respondido antes de concluir o anterior.');
+if(fim<ini)f.push('Horário de término anterior ao de início.');else if(tl>fim-ini+2)f.push('Tempo por desafio maior que a duração da sessão.');
+if(j.nota!==rec[10])f.push('A nota declarada difere da recalculada a partir das respostas.');
+return f}
+/* registro selado: array de valores simples => serialização JSON determinística */
+const mkRec=(nome,turma,code,t,M)=>{const j=judge(nome,code,t,M.L);return[1,KID,nome,turma,code,t,M.ini,M.fim,M.blur,M.L,j.nota]};
+function lacre(rec){const js=JSON.stringify(rec),sel=hx(mac(kmod(rec[2],rec[3],rec[4],rec[5]),'PYVIS-SEAL|'+js));return{js,sel,code:'PV1.'+b64u(u8(js))+'.'+sel,ent:'ENT-'+sel.slice(0,12).toUpperCase().match(/.{4}/g).join('-')}}
+/* valida a forma de um registro vindo de fora (antes de qualquer cálculo) */
+const recOk=r=>Array.isArray(r)&&r.length==11&&r[0]===1&&typeof r[1]=='string'&&typeof r[2]=='string'&&typeof r[3]=='string'&&typeof r[4]=='string'&&Number.isInteger(r[5])&&r[5]>=0&&r[5]<13&&Number.isInteger(r[6])&&Number.isInteger(r[7])&&Number.isInteger(r[8])&&Number.isInteger(r[10])&&Array.isArray(r[9])&&r[9].length==5&&r[9].every(x=>Array.isArray(x)&&Array.isArray(x[0])&&x[0].length<=3&&x[0].every(y=>Array.isArray(y)&&typeof y[0]=='string'&&Number.isFinite(y[1])));
+
+
+/* ===== PDF: gerador mínimo e DETERMINÍSTICO (mesmo registro => mesmos bytes, em qualquer máquina) ===== */
+const CP=[0x20AC,0,0x201A,0x0192,0x201E,0x2026,0x2020,0x2021,0x02C6,0x2030,0x0160,0x2039,0x0152,0,0x017D,0,0,0x2018,0x2019,0x201C,0x201D,0x2022,0x2013,0x2014,0x02DC,0x2122,0x0161,0x203A,0x0153,0,0x017E,0x0178];
+const wa=s=>{let o='';for(const ch of String(s)){const c=ch.codePointAt(0);let b=63;if(c<128||(c>=160&&c<256))b=c;else{const i=CP.indexOf(c);if(c&&i>=0)b=128+i}o+=String.fromCharCode(b<32?32:b)}return o};
+const pe=s=>wa(s).replace(/[\\()]/g,m=>'\\'+m).replace(/[\x80-\xff]/g,m=>'\\'+m.charCodeAt(0).toString(8).padStart(3,'0'));
+/* larguras Helvetica / Helvetica-Bold (ASCII 32..126) para alinhar e truncar texto */
+const HR=[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+const HB=[278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584];
+const tw=(s,sz,b)=>{let w=0;for(const ch of String(s)){const c=ch.charCodeAt(0);w+=c>=32&&c<127?(b?HB:HR)[c-32]:(b?611:556)}return w*sz/1000};
+const cut=(s,w,sz,b)=>{s=String(s);if(tw(s,sz,b)<=w)return s;while(s.length&&tw(s+'…',sz,b)>w)s=s.slice(0,-1);return s+'…'};
+function pdfBytes(rec){
+const kid=rec[1],nome=rec[2],turma=rec[3],code=rec[4],t=rec[5],ini=rec[6],fim=rec[7],L=rec[9],nota=rec[10],j=judge(nome,code,t,L),lc=lacre(rec),fl=flags(rec,j);
+const co={ink:'0.09 0.11 0.16',mut:'0.40 0.45 0.53',wh:'1 1 1',nav:'0.06 0.09 0.16',yel:'0.92 0.70 0.03',ok:'0.04 0.55 0.37',no:'0.78 0.14 0.24',bg:'0.95 0.96 0.98',hd:'0.88 0.90 0.94',ln:'0.78 0.81 0.86'};
+let c='';const f1=n=>String(Math.round(n*100)/100);
+const X=(x,y,s,sz,f,cl)=>{c+=`BT /F${f||1} ${sz||10} Tf ${cl||co.ink} rg ${f1(x)} ${f1(y)} Td (${pe(s)}) Tj ET\n`};
+const XR=(x,y,s,sz,f,cl)=>X(x-tw(s,sz,f==2),y,s,sz,f,cl);
+const RC=(x,y,w,h,cl)=>{c+=`${cl} rg ${f1(x)} ${f1(y)} ${f1(w)} ${f1(h)} re f\n`};
+const LN=(x1,y1,x2,y2,cl,w)=>{c+=`${cl} RG ${w||0.6} w ${f1(x1)} ${f1(y1)} m ${f1(x2)} ${f1(y2)} l S\n`};
+/* cabeçalho */
+RC(0,772,595,70,co.nav);RC(0,769,595,3,co.yel);
+X(40,806,'PythonVis',20,2,co.wh);X(40,786,'Desafios de Algoritmos  ·  Relatório de avaliação do módulo',9.5,1,'0.62 0.68 0.77');
+XR(555,806,`Módulo ${p2(t+1)} de 13`,11,2,co.wh);
+X(40,742,cut(`${t+1}. ${T[t].n}`,515,17,true),17,2);
+/* identificação */
+const field=(x,y,lb,v,w)=>{X(x,y,lb,7.5,2,co.mut);X(x,y-14,cut(v,w,11.5,true),11.5,2)};
+field(40,716,'ALUNO',nome,270);field(330,716,'TURMA',turma,225);
+field(40,678,'CÓDIGO DA PROVA',code,270);field(330,678,'MÓDULO AVALIADO',`${t+1} de 13  ·  ${T[t].n}`,225);
+field(40,640,'INÍCIO',dtf(ini),270);field(330,640,'FIM  ·  DURAÇÃO',`${dtf(fim)}  ·  ${dur(fim-ini)}`,225);
+X(40,612,'Horários em UTC-03:00 (Brasília).',7,1,co.mut);
+/* nota final do módulo */
+RC(40,520,515,78,co.bg);LN(40,520,555,520,co.ln);LN(40,598,555,598,co.ln);RC(40,520,5,78,co.yel);
+X(58,582,'NOTA FINAL DO MÓDULO',8,2,co.mut);X(58,542,fmt(nota),36,2,co.nav);X(58+tw(fmt(nota),36,true)+8,544,'/ 10',14,1,co.mut);
+const ac=j.lv.filter(x=>x.ok).length,tn=j.lv.reduce((s,x)=>s+x.n,0),dc=j.lv.filter(x=>x.h).length;
+X(330,578,'Pontos obtidos',8.5,1,co.mut);X(430,578,`${pp(j.P)} de 6,50`,10,2);
+X(330,558,'Desafios corretos',8.5,1,co.mut);X(430,558,`${ac} de 5`,10,2);
+X(330,538,'Tentativas / dicas',8.5,1,co.mut);X(430,538,`${tn}  /  ${dc}`,10,2);
+/* tabela de resultados */
+X(40,508,'Resultados por desafio',11,2);
+RC(40,478,515,20,co.hd);
+[[46,'#'],[62,'Nível'],[150,'Peso'],[190,'Respostas dadas'],[352,'Tent.'],[392,'Dica'],[432,'Resultado']].forEach(([x,s])=>X(x,484,s,8,2,co.mut));XR(549,484,'Pontos',8,2,co.mut);
+j.lv.forEach((r,l)=>{const y=478-24*(l+1);if(l%2==1)RC(40,y,515,24,co.bg);const by=y+8,a=L[l][0];
+X(46,by,String(l+1),9,2);X(62,by,cut(LV[l].n.replace('→','-'),84,9),9);X(150,by,String(W[l]).replace('.',','),9);
+X(190,by,cut(a.length?a.map(x=>x[0]).join('  >  '):'-',152,9),9,3,co.ink);X(352,by,`${r.n}/3`,9);X(392,by,r.h?'Sim':'Não',9);
+X(432,by,r.ok?'Acertou':r.done?'Errou':'Não concluído',9,2,r.ok?co.ok:r.done?co.no:co.mut);XR(549,by,pp(r.pts),9,2)});
+LN(40,358,555,358,co.ln);
+X(40,342,`Total: ${pp(j.P)} de 6,50 pontos   ·   Nota final do módulo: ${fmt(nota)} / 10`,9,2);
+/* indicadores */
+X(40,322,'Indicadores de integridade',10,2);
+(fl.length?fl:['Nenhuma irregularidade detectada pelos indicadores automáticos.']).slice(0,5).forEach((s,i)=>X(46,308-11*i,cut('- '+s,500,8.5),8.5,1,fl.length?co.no:co.ink));
+/* autenticidade */
+const cl_=lc.code.match(/.{1,112}/g),bt=Math.max(52,Math.min(120,174-8.2*cl_.length-14));   /* caixa proporcional ao tamanho do código */
+RC(40,bt,515,278-bt,co.bg);LN(40,278,555,278,co.ln);LN(40,bt,555,bt,co.ln);
+X(52,262,'Autenticidade e verificação',10,2);
+X(52,248,'Hash de autenticidade (HMAC-SHA-256 do registro):',8,2,co.mut);
+X(52,237,lc.sel.slice(0,32),8.5,3);X(52,226,lc.sel.slice(32),8.5,3);
+X(52,211,`Código de entrega:  ${lc.ent}`,9.5,2);X(52,200,'Entregue este código ao professor no momento em que finalizar a avaliação.',7.5,1,co.mut);
+X(52,185,'Código de verificação (o professor cola este texto em Professor > Validar relatório):',8,2,co.mut);
+cl_.forEach((s,i)=>X(52,174-8.2*i,s,6.6,3));
+X(40,38,`Gerado por PythonVis  ·  registro v1  ·  chave ${kid}`+(kid===KID&&PADRAO?'  ·  ATENÇÃO: segredo padrão (não configurado)':''),7,1,co.mut);
+X(40,28,'Relatório reproduzível: o professor valida offline o selo do registro e compara o PDF byte a byte com o original.',7,1,co.mut);
+const d=new Date(fim*1000),cd=`D:${d.getUTCFullYear()}${p2(d.getUTCMonth()+1)}${p2(d.getUTCDate())}${p2(d.getUTCHours())}${p2(d.getUTCMinutes())}${p2(d.getUTCSeconds())}Z`;
+const ob=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R /F2 6 0 R /F3 7 0 R >> >> /Contents 4 0 R >>',
+`<< /Length ${c.length} >>\nstream\n${c}endstream`,
+'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>',
+`<< /Title (${pe(`Relatório de avaliação - Módulo ${t+1}`)}) /Author (${pe(nome)}) /Subject (${pe(`${T[t].n} - turma ${turma}`)}) /Creator (PythonVis) /Producer (PythonVis) /CreationDate (${cd}) >>`];
+let out='%PDF-1.4\n%\xE2\xE3\xCF\xD3\n';lc.code.match(/.{1,150}/g).forEach(s=>out+='%PYVIS:'+s+'\n');   /* código também embutido (comentários PDF) para o verificador extrair do arquivo */
+const off=[];ob.forEach((s,i)=>{off.push(out.length);out+=`${i+1} 0 obj\n${s}\nendobj\n`});const xr=out.length;
+out+=`xref\n0 ${ob.length+1}\n0000000000 65535 f \n`+off.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${ob.length+1} /Root 1 0 R /Info 8 0 R >>\nstartxref\n${xr}\n%%EOF\n`;
+return Uint8Array.from(out,ch=>ch.charCodeAt(0))}
+
+
+/* ===== estado e persistência: cada módulo é uma avaliação com registro próprio, protegido por HMAC ===== */
+let S={v:2,name:'',turma:'',code:'AULA1',mods:{}},cur={t:0,l:0},view='home',msg='',t0=0;
+const $=s=>document.querySelector(s),now=()=>Math.floor(Date.now()/1000),cl=s=>String(s).replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim();
+const key=()=>'pyvis_av2_'+hx(sha(u8(S.name.toLowerCase()+'|'+S.code))).slice(0,16);
+const save=()=>{try{localStorage.setItem(key(),JSON.stringify(S))}catch(e){}};
+const shape=M=>!!M&&Array.isArray(M.L)&&M.L.length==5&&M.L.every(x=>Array.isArray(x)&&Array.isArray(x[0])&&x[0].length<=3&&x[0].every(y=>Array.isArray(y)&&typeof y[0]=='string'&&Number.isFinite(y[1])))&&Number.isInteger(M.ini)&&Number.isInteger(M.fim)&&Number.isInteger(M.blur);
+const sg=(t,M)=>hx(mac(kmod(S.name,S.turma,S.code,t),'st|'+JSON.stringify([t,M.ini,M.fim,M.blur,M.L])));
+const touch=t=>{S.mods[t].m=sg(t,S.mods[t]);save()};
+const bad=t=>{const M=S.mods[t];return !!M&&(!shape(M)||M.m!==sg(t,M))};      /* registro salvo adulterado/corrompido */
+const J=t=>judge(S.name,S.code,t,S.mods[t]?S.mods[t].L:[]);
+const U=(t,l)=>l==0||J(t).lv[l-1].done;
+const pinOk=p=>hx(sha(u8('pyvis-pin|'+p)))===PIN_SHA;
+
+/* ===== telas ===== */
+const ring=c=>{const C=2*Math.PI*30,g=c/100;return`<svg width="76" height="76" viewBox="0 0 76 76"><circle cx="38" cy="38" r="30" fill="none" stroke="#1e293b" stroke-width="8"/><circle cx="38" cy="38" r="30" fill="none" stroke="#eab308" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-g/10)}" transform="rotate(-90 38 38)" style="transition:stroke-dashoffset .8s"/>${tx(38,43,fmt(c),'#e2e8f0',15)}</svg>`};
+function R(){$('#who').textContent=S.name?'👤 '+S.name+' · '+S.turma:'';$('#warn').textContent=PADRAO?'⚠ configuração padrão':'';$('#app').innerHTML=view=='home'?home():view=='topics'?topics():view=='res'?res():view=='bad'?badv():chal()}
+function home(){return`<div class="card" style="max-width:520px;margin:30px auto"><h2 style="margin:0">Desafios de Algoritmos</h2><p style="color:#94a3b8">Cada aluno recebe valores diferentes, gerados a partir do nome e do código da prova. São 13 módulos <b>independentes</b>: cada um é uma avaliação própria, com 5 desafios progressivos, <b>nota final própria</b> e relatório em PDF com selo de autenticidade.</p>
+<label>Nome completo</label><input id="n" autocomplete="off" placeholder="Ex.: Maria Souza" maxlength="80"><label>Turma / matrícula</label><input id="tm" autocomplete="off" maxlength="30"><label>Código da prova (informado pelo professor)</label><input id="cd" value="AULA1" autocomplete="off" maxlength="20">
+<div class="stt">Nome e turma ficam gravados nos relatórios e não podem ser alterados depois.</div>
+<div class="row"><button class="btn y" onclick="start()">Começar avaliações</button></div><div id="er" style="color:#fda4af;margin-top:8px"></div></div>`}
+function start(){const n=cl($('#n').value).slice(0,80),tm=cl($('#tm').value).slice(0,30),c=cl($('#cd').value).toUpperCase().slice(0,20);
+if(n.length<4||!tm||!c){$('#er').textContent='Informe nome completo, turma e código da prova.';return}
+S={v:2,name:n,turma:tm,code:c,mods:{}};try{const o=JSON.parse(localStorage.getItem(key()));if(o&&o.v==2&&o.name==n&&o.code==c&&o.mods&&typeof o.mods=='object')S=o}catch(e){}save();view='topics';R()}
+function topics(){const nf=T.filter((_,t)=>S.mods[t]&&S.mods[t].fim&&!bad(t)).length;
+return`<div class="card"><b style="font-size:16px">Avaliações por módulo</b><div style="color:#94a3b8">Cada módulo é uma avaliação independente, com nota final própria e relatório em PDF. Os desafios 1→5 liberam em sequência. Acertar de primeira vale mais; dica custa 20%. Ao finalizar um módulo, as respostas ficam travadas e o relatório é gerado.</div><div class="row"><span class="chip">Módulos finalizados: ${nf} de 13</span></div></div>
+<div class="grid" style="margin-top:14px">${T.map((x,t)=>{const M=S.mods[t],b=bad(t),j=M&&!b?J(t):null;
+const st=!M?'<div class="stt">Não iniciada</div>':b?'<div class="stt vbad">⚠ Registro inválido</div>':M.fim?`<div class="stt vok">✔ Finalizada · nota final <b>${fmt(j.nota)}</b></div>`:`<div class="stt">Em andamento · nota parcial <b>${fmt(j.nota)}</b></div>`;
+return`<button class="card tc" onclick="openT(${t})"><span style="font-size:22px">${x.i}</span><h3>${t+1}. ${x.n}</h3><div class="dots">${[0,1,2,3,4].map(l=>{const a=j&&j.lv[l];return`<span class="${a&&a.done?(a.ok?'ok':'no'):''}"></span>`}).join('')}</div>${st}</button>`}).join('')}</div>`}
+function openT(t){cur.t=t;if(bad(t)){view='bad';R();return}const M=S.mods[t];if(M&&M.fim){view='res';R();return}
+if(!M){S.mods[t]={ini:now(),fim:0,blur:0,L:[0,1,2,3,4].map(()=>[[],0])};touch(t)}
+let l=0;const j=J(t);while(l<4&&j.lv[l].done)l++;go(l)}
+function go(l){cur.l=l;msg='';t0=Date.now();view='ch';R()}
+function chal(){const{t,l}=cur;if(bad(t))return badv();const M=S.mods[t];if(!M)return topics();if(M.fim)return res();const j=J(t),st=j.lv[l],c=gen(S.name,S.code,t,l),fin=st.done;
+return`<button class="btn g" onclick="view='topics';R()">← Módulos</button><h2 style="margin:12px 0 0">${T[t].i} ${t+1}. ${T[t].n}</h2>
+<div class="steps">${LV.map((x,i)=>{const s=j.lv[i];return`<button class="st ${i==l?'on':''}" ${U(t,i)?`onclick="go(${i})"`:'disabled'} style="${s.done?`border-color:${s.ok?'#10b981':'#f43f5e'}`:''}">${i+1}<small>${x.n}</small></button>`}).join('')}</div>
+<div class="card nosel" oncontextmenu="return false"><span class="chip" style="background:${LV[l].c}22;color:${LV[l].c}">Desafio ${l+1}/5 · ${LV[l].n}</span><span class="chip">${String(W[l]).replace('.',',')} pt</span><span class="chip">tentativas: ${st.n}/3</span><span class="chip">nota parcial do módulo: ${fmt(j.nota)}</span>${M.blur?`<span class="chip" style="color:#fda4af">saídas da aba: ${M.blur}</span>`:''}
+<div class="two"><div><p class="q">${c.q}</p>${c.c?`<pre>${esc(c.c)}</pre>`:''}</div><div class="viz">${VZ[c.v[0]](c.v[1])}</div></div>
+${fin?'':`<div class="row"><input id="in" style="max-width:300px" placeholder="Sua resposta" autocomplete="off" onpaste="return false" ondrop="return false" onkeydown="if(event.key=='Enter')chk()"><button class="btn ok" onclick="chk()">Verificar</button><button class="btn g" onclick="hint()">💡 Dica (−20%)</button></div>`}
+${msg}<div class="row">${fin&&l<4?`<button class="btn y" onclick="go(${l+1})">Próximo desafio</button>`:''}<button class="btn ${fin&&l==4?'ok':'g'}" onclick="fin(${t})">🏁 Finalizar avaliação do módulo</button></div></div>`}
+function chk(){const{t,l}=cur,M=S.mods[t];if(!M||M.fim||bad(t)||J(t).lv[l].done)return;const v=cl(($('#in')||{}).value||'').slice(0,40);if(!v)return;
+M.L[l][0].push([v,Math.round((Date.now()-t0)/1000)]);touch(t);const r=J(t).lv[l];
+msg=r.ok?`<div class="fb ok">✔ Correto! +${pp(r.pts)} pt</div>`:r.done?`<div class="fb bad">✖ Tentativas esgotadas.</div>`:`<div class="fb bad">✖ Não foi dessa vez. Restam ${3-r.n} tentativa(s).</div>`;R()}
+function hint(){const{t,l}=cur,M=S.mods[t];if(!M||M.fim||bad(t)||J(t).lv[l].done)return;M.L[l][1]=1;touch(t);msg=`<div class="fb hint">💡 ${gen(S.name,S.code,t,l).h}</div>`;R()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&view=='ch'&&S.name){const M=S.mods[cur.t];if(M&&!M.fim&&!bad(cur.t)){M.blur++;touch(cur.t)}}});
+
+/* ===== finalização, relatório PDF por módulo ===== */
+const modal=h=>{const o=document.createElement('div');o.className='ov';o.innerHTML=`<div class="md">${h}<div class="row"><button class="btn g" onclick="this.closest('.ov').remove()">Fechar</button></div></div>`;document.body.appendChild(o)};
+function fin(t){const M=S.mods[t];if(!M||M.fim||bad(t))return;const pend=J(t).lv.filter(x=>!x.done).length;
+modal(`<h3 style="margin-top:0">Finalizar a avaliação do módulo ${t+1}</h3><p>${pend?`<b style="color:#fda4af">Faltam ${pend} desafio(s): valerão 0 ponto.</b> `:''}Ao finalizar, as respostas ficam <b>travadas</b>, a nota final do módulo é calculada e o relatório em PDF é gerado. Esta ação não pode ser desfeita.</p><div class="row"><button class="btn ok" onclick="fin2(${t})">Confirmar e finalizar</button></div>`)}
+function fin2(t){const o=$('.ov');if(o)o.remove();const M=S.mods[t];if(!M||M.fim||bad(t))return;M.fim=Math.max(now(),M.ini);touch(t);cur.t=t;view='res';R();dl(t)}
+const fnm=t=>'PythonVis_Modulo'+p2(t+1)+'_'+S.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_+|_+$/g,'')+'.pdf';
+function dl(t){const M=S.mods[t];if(!M||!M.fim||bad(t))return;const u=URL.createObjectURL(new Blob([pdfBytes(mkRec(S.name,S.turma,S.code,t,M))],{type:'application/pdf'})),a=document.createElement('a');a.href=u;a.download=fnm(t);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}
+function res(){const t=cur.t,M=S.mods[t];if(!M||bad(t))return badv();const rec=mkRec(S.name,S.turma,S.code,t,M),j=judge(S.name,S.code,t,M.L),lc=lacre(rec),ph=hx(sha(pdfBytes(rec))),fl=flags(rec,j);
+return`<button class="btn g" onclick="view='topics';R()">← Módulos</button><h2 style="margin:12px 0 0">${T[t].i} ${t+1}. ${T[t].n} — avaliação finalizada</h2>
+<div class="card"><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">${ring(j.nota)}<div><b style="font-size:17px">Nota final do módulo: ${fmt(j.nota)} / 10</b><div style="color:#94a3b8">Pontos: ${pp(j.P)} de 6,50 · Início: ${dtf(M.ini)} · Fim: ${dtf(M.fim)} (UTC−03:00)</div></div></div>
+<table style="margin-top:12px"><tr><th>Desafio</th><th>Tentativas</th><th>Dica</th><th>Resultado</th><th>Pontos</th></tr>${j.lv.map((r,l)=>`<tr><td>${l+1}. ${LV[l].n}</td><td>${r.n}/3</td><td>${r.h?'sim':'não'}</td><td class="${r.ok?'vok':r.done?'vbad':''}">${r.ok?'Acertou':r.done?'Errou':'Não concluído'}</td><td>${pp(r.pts)}</td></tr>`).join('')}</table>
+${fl.length?`<div class="stt vwarn">${fl.map(esc).join('<br>')}</div>`:''}
+<div class="stt">Código de entrega: <b>${lc.ent}</b> — entregue ao professor agora.<br>SHA-256 do PDF:<span class="mono">${ph}</span></div>
+<div class="row"><button class="btn y" onclick="dl(${t})">📄 Baixar relatório PDF</button></div></div>`}
+function badv(){const t=cur.t;return`<button class="btn g" onclick="view='topics';R()">← Módulos</button><div class="card" style="margin-top:12px"><h2 style="margin-top:0;color:#fda4af">⚠ Registro inválido</h2><p>Os dados salvos deste módulo não passaram na verificação de integridade (foram alterados ou corrompidos). Avise o professor: só ele pode liberar o módulo novamente.</p><label>PIN do professor</label><input id="rp" type="password" style="max-width:240px"><div class="row"><button class="btn y" onclick="resetM(${t})">Reiniciar módulo (professor)</button></div><div id="er" style="color:#fda4af;margin-top:8px"></div></div>`}
+function resetM(t){if(!pinOk($('#rp').value)){$('#er').textContent='PIN incorreto.';return}delete S.mods[t];save();view='topics';R()}
+function rep(){if(!S.name){modal('<p>Inicie as avaliações primeiro.</p>');return}
+modal(`<h3 style="margin-top:0">Relatórios por módulo</h3><p style="color:#94a3b8">Cada módulo finalizado tem o seu próprio relatório em PDF, com nota final própria e selo de autenticidade.</p><table><tr><th>Módulo</th><th>Situação</th><th>Nota final</th><th></th></tr>${T.map((x,t)=>{const M=S.mods[t],b=bad(t),d=M&&M.fim&&!b;return`<tr><td>${t+1}. ${x.n}</td><td>${!M?'não iniciado':b?'<span class="vbad">inválido</span>':d?'<span class="vok">finalizado</span>':'em andamento'}</td><td>${d?fmt(J(t).nota):'—'}</td><td>${d?`<button class="btn y" style="padding:4px 10px" onclick="dl(${t})">📄 PDF</button>`:''}</td></tr>`}).join('')}</table>`)}
+
+/* ===== área do professor: validar relatórios (offline), gabarito, configuração ===== */
+function gab(){modal(`<h3 style="margin-top:0">🔑 Área do professor</h3><label>PIN</label><input id="pn" type="password" onkeydown="if(event.key=='Enter')prof()"><div class="row"><button class="btn y" onclick="prof()">Entrar</button></div><div id="gt" style="margin-top:8px"></div>`)}
+function tab(n){[1,2,3].forEach(i=>{$('#p'+i).style.display=i==n?'':'none';$('#b'+i).className='btn '+(i==n?'y':'g')})}
+function prof(){if(!pinOk($('#pn').value)){$('#gt').innerHTML='<span class="vbad">PIN incorreto.</span>';return}
+const md=$('.md');md.style.maxWidth='940px';md.innerHTML=`<h3 style="margin-top:0">🔑 Área do professor</h3>${PADRAO?'<div class="stt vbad">⚠ O segredo padrão está em uso: qualquer pessoa que leia o arquivo consegue forjar selos. Gere um novo na aba Configuração antes de distribuir.</div>':''}
+<div class="tabs"><button class="btn y" id="b1" onclick="tab(1)">Validar relatório</button><button class="btn g" id="b2" onclick="tab(2)">Gabarito</button><button class="btn g" id="b3" onclick="tab(3)">Configuração</button></div>
+<div id="p1"><p style="color:#94a3b8;margin:4px 0 0">Selecione um ou vários PDFs recebidos e/ou cole o código de verificação impresso no relatório. Tudo é verificado offline, neste navegador. <b>Confie apenas no que este painel mostra</b>, não no que o PDF exibe.</p><label>Arquivos PDF</label><input id="vf" type="file" accept="application/pdf,.pdf" multiple><label>Ou cole o código de verificação (começa com PV1.)</label><textarea id="vc" style="height:74px"></textarea><div class="row"><button class="btn y" onclick="vGo()">Validar</button></div><div id="vr"></div></div>
+<div id="p2" style="display:none"><label>Nome do aluno (igual ao digitado por ele)</label><input id="gn"><label>Código da prova</label><input id="gc" value="${esc(S.code)}"><div class="row"><button class="btn y" onclick="gabGo()">Gerar gabarito</button></div><div id="gt" style="margin-top:12px"></div></div>
+<div id="p3" style="display:none"><p style="color:#94a3b8;margin:4px 0 0">Defina um PIN novo e gere um segredo aleatório. Substitua as duas linhas <code>const SEGREDO=…</code> e <code>const PIN_SHA=…</code> no início do script deste arquivo e distribua o arquivo alterado. <b>Guarde uma cópia:</b> relatórios selados com um segredo só validam com ele.</p><label>Novo PIN (mínimo 6 caracteres)</label><input id="np" type="password"><div class="row"><button class="btn y" onclick="cfgGo()">Gerar</button></div><textarea id="cf" readonly style="height:84px;margin-top:10px"></textarea></div>
+<div class="row"><button class="btn g" onclick="this.closest('.ov').remove()">Fechar</button></div>`}
+function gabGo(){const n=cl($('#gn').value),c=cl($('#gc').value);if(!n)return;
+$('#gt').innerHTML=`<table><tr><th>Tópico</th>${[1,2,3,4,5].map(i=>`<th>D${i}</th>`).join('')}</tr>${T.map((x,t)=>`<tr><td>${t+1}. ${x.n}</td>${[0,1,2,3,4].map(l=>`<td>${esc(String(gen(n,c,t,l).a))}</td>`).join('')}</tr>`).join('')}</table>`}
+function cfgGo(){const p=$('#np').value;if(p.length<6){$('#cf').value='Use um PIN com pelo menos 6 caracteres.';return}const r=new Uint8Array(16);if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(r);else for(let i=0;i<16;i++)r[i]=Math.random()*256|0;
+$('#cf').value=`const SEGREDO='${hx(r)}';\nconst PIN_SHA='${hx(sha(u8('pyvis-pin|'+p)))}';`}
+const lat1=b=>{let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return s};
+function verify(it){const r={name:it.name,st:'',cls:'vbad',det:''},m=/^PV1\.([A-Za-z0-9_-]+)\.([0-9a-f]{64})$/.exec(it.code||'');
+if(!m){r.st='CÓDIGO NÃO ENCONTRADO';r.cls='vwarn';r.det='Não achei o código de verificação neste PDF (o arquivo pode ter sido regravado ou editado). Cole o código impresso no relatório.';return r}
+let js,rec;try{js=new TextDecoder().decode(ub64u(m[1]));rec=JSON.parse(js)}catch(e){r.st='INVÁLIDO';r.det='Código ilegível.';return r}
+if(!recOk(rec)){r.st='INVÁLIDO';r.det='Estrutura do registro inválida.';return r}
+if(hx(mac(kmod(rec[2],rec[3],rec[4],rec[5]),'PYVIS-SEAL|'+js))!==m[2]){r.st='INVÁLIDO';r.det=rec[1]!==KID?`O selo não confere porque o relatório foi selado com outro segredo (chave ${esc(rec[1])}; este arquivo usa ${KID}). Valide com o mesmo arquivo distribuído aos alunos.`:'O selo não confere: o registro foi alterado ou não foi gerado por este arquivo.';return r}
+const j=judge(rec[2],rec[4],rec[5],rec[9]);Object.assign(r,{rec,j,fl:flags(rec,j),lc:lacre(rec),notaOk:j.nota===rec[10]});
+if(it.bytes){const he=hx(sha(pdfBytes(rec))),hf=hx(sha(it.bytes));Object.assign(r,{pdfOk:he===hf,he,hf})}
+if(!r.notaOk){r.st='INCONSISTENTE';r.det=`A nota declarada (${fmt(rec[10])}) difere da recalculada a partir das respostas (${fmt(j.nota)}).`}
+else if(r.pdfOk===false){r.st='PDF ALTERADO';r.det='O registro é autêntico, mas este PDF não é idêntico ao relatório original gerado a partir dele: o arquivo foi modificado (ou regravado por outro programa). Considere somente os dados abaixo.'}
+else{r.st=it.bytes?'VÁLIDO':'VÁLIDO (somente o registro)';r.cls='vok'}
+return r}
+async function vGo(){const out=$('#vr'),files=[...($('#vf').files||[])],pasted=($('#vc').value||'').replace(/\s+/g,''),items=[];
+for(const f of files){const b=new Uint8Array(await f.arrayBuffer());items.push({name:f.name,bytes:b,code:[...lat1(b).matchAll(/%PYVIS:([^\r\n]*)/g)].map(x=>x[1]).join('')})}
+if(pasted){if(items.length==1&&!items[0].code)items[0].code=pasted;else items.push({name:'(código colado)',bytes:null,code:pasted})}
+if(!items.length){out.innerHTML='<div class="stt vwarn">Selecione um PDF ou cole um código.</div>';return}
+const rs=items.map(verify);
+out.innerHTML=`<table style="margin-top:12px"><tr><th>Arquivo</th><th>Aluno</th><th>Turma</th><th>Módulo</th><th>Nota</th><th>Situação</th></tr>${rs.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.rec?esc(r.rec[2]):'—'}</td><td>${r.rec?esc(r.rec[3]):'—'}</td><td>${r.rec?r.rec[5]+1:'—'}</td><td>${r.j?fmt(r.j.nota):'—'}</td><td class="${r.cls}">${r.st}</td></tr>`).join('')}</table>`+
+rs.map(r=>`<details ${rs.length==1?'open':''}><summary class="${r.cls}">${esc(r.name)} — ${r.st}</summary>${r.det?`<div class="stt ${r.cls}">${r.det}</div>`:''}${r.rec?`<div class="stt"><b>${esc(r.rec[2])}</b> · turma ${esc(r.rec[3])} · prova ${esc(r.rec[4])} · módulo ${r.rec[5]+1} (${esc(T[r.rec[5]].n)})<br>Início ${dtf(r.rec[6])} · fim ${dtf(r.rec[7])} · duração ${dur(r.rec[7]-r.rec[6])} (UTC−03:00)<br>Selo: <b class="vok">autêntico</b> · nota declarada ${fmt(r.rec[10])} · <b>nota recalculada ${fmt(r.j.nota)}</b> (${pp(r.j.P)} de 6,50 pontos)${r.rec[1]===KID&&PADRAO?'<br><span class="vwarn">Selado com o segredo padrão.</span>':''}</div>
+<table style="margin-top:8px"><tr><th>Desafio</th><th>Respostas dadas</th><th>Dica</th><th>Resultado (recalculado)</th><th>Pontos</th></tr>${r.j.lv.map((x,l)=>`<tr><td>${l+1}. ${LV[l].n}</td><td>${esc(r.rec[9][l][0].map(a=>a[0]).join(' > ')||'—')}</td><td>${x.h?'sim':'não'}</td><td class="${x.ok?'vok':x.done?'vbad':''}">${x.ok?'Acertou':x.done?'Errou':'Não concluído'} (${x.n}/3)</td><td>${pp(x.pts)}</td></tr>`).join('')}</table>
+${r.fl.length?`<div class="stt vwarn">Indicadores: ${r.fl.map(esc).join(' · ')}</div>`:'<div class="stt">Indicadores: nenhuma irregularidade detectada.</div>'}
+<div class="stt">Código de entrega: <b>${r.lc.ent}</b>${r.hf?`<br>SHA-256 do PDF recebido:<span class="mono">${r.hf}</span>SHA-256 do PDF original (reconstruído):<span class="mono">${r.he}</span>`:''}</div>`:''}</details>`).join('')}
+R();
+</script></body></html>

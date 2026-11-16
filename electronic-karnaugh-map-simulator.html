@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KarnaughVis - Simulador Passo a Passo de Mapa de Karnaugh</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        code: ['Fira Code', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .step-line { transition: all 0.25s ease; }
+        .step-line.active {
+            background-color: rgba(234, 179, 8, 0.22);
+            border-left: 4px solid #eab308;
+            font-weight: 600;
+        }
+        .cell-pop { animation: cellPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        @keyframes cellPop {
+            0% { transform: scale(0.88); }
+            60% { transform: scale(1.08); }
+            100% { transform: scale(1); }
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col antialiased selection:bg-yellow-500 selection:text-slate-950">
+
+    <!-- Header -->
+    <header class="bg-slate-900 border-b border-slate-800 px-4 py-3 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="p-2 bg-gradient-to-tr from-purple-600 to-yellow-500 rounded-xl shadow-lg shadow-purple-500/20 text-white font-bold flex items-center justify-center">
+                    <i data-lucide="grid" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg text-white flex items-center gap-2">
+                        KarnaughVis <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">SIMPLIFICAÇÃO BOOLEANA</span>
+                    </h1>
+                    <p class="text-xs text-slate-400">Simulador Didático Passo a Passo — Nível Básico (2 e 3 Variáveis) e Intermediário (4 Variáveis &amp; Don't Care)</p>
+                </div>
+            </div>
+
+            <!-- Preset Dropdown -->
+            <div class="flex items-center gap-3 w-full md:w-auto">
+                <label for="preset-select" class="text-xs font-medium text-slate-400 flex items-center gap-1.5 whitespace-nowrap">
+                    <i data-lucide="layers" class="w-4 h-4 text-yellow-400"></i> Exercício Guiado:
+                </label>
+                <select id="preset-select" onchange="loadPreset(this.value)" class="bg-slate-800 border border-slate-700 text-slate-200 text-sm rounded-lg focus:ring-2 focus:ring-yellow-500 focus:outline-none p-2 w-full md:w-80 font-medium cursor-pointer shadow-sm">
+                    <optgroup label="Nível Básico (2 e 3 Variáveis)">
+                        <option value="b1">1. [Básico 2 Var] Dupla Simples (2x2)</option>
+                        <option value="b2">2. [Básico 3 Var] Quadra Horizontal (2x4)</option>
+                        <option value="b3">3. [Básico 3 Var] Dobradura nas Bordas (Wrap-Around)</option>
+                    </optgroup>
+                    <optgroup label="Nível Intermediário (4 Variáveis &amp; Don't Care)">
+                        <option value="i1">4. [Interm. 4 Var] Octeto + Dupla (4x4)</option>
+                        <option value="i2">5. [Interm. 4 Var] Os 4 Cantos do Mapa (Wrap 2D)</option>
+                        <option value="i3">6. [Interm. 4 Var] Condição Don't Care (X)</option>
+                    </optgroup>
+                </select>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5">
+        
+        <!-- Left Column (5 Cols): Step-by-Step Controls, Algorithm Script & Truth Table -->
+        <section class="lg:col-span-5 flex flex-col gap-4">
+            
+            <!-- Debugger Controls -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-xl flex flex-col gap-3">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                    <span class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                        <i data-lucide="sliders" class="w-3.5 h-3.5"></i> Controle Passo a Passo
+                    </span>
+                    <span id="status-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-slate-400 border border-slate-700 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-slate-500"></span> Início
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-4 gap-2">
+                    <button id="btn-run" onclick="startAuto()" class="flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs py-2.5 px-2 rounded-lg transition-all shadow-lg shadow-emerald-900/20 active:scale-95">
+                        <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i> Auto
+                    </button>
+                    <button id="btn-pause" onclick="pauseAuto()" disabled class="flex items-center justify-center gap-1.5 bg-amber-600 hover:bg-amber-500 disabled:opacity-40 text-white font-medium text-xs py-2.5 px-2 rounded-lg transition-all active:scale-95">
+                        <i data-lucide="pause" class="w-3.5 h-3.5 fill-current"></i> Pausa
+                    </button>
+                    <button id="btn-step" onclick="nextStep()" class="flex items-center justify-center gap-1.5 bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs py-2.5 px-2 rounded-lg transition-all shadow-lg shadow-blue-900/20 active:scale-95">
+                        <i data-lucide="step-forward" class="w-3.5 h-3.5"></i> Passo
+                    </button>
+                    <button onclick="resetPreset()" class="flex items-center justify-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 font-medium text-xs py-2.5 px-2 rounded-lg transition-all active:scale-95">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset
+                    </button>
+                </div>
+
+                <!-- Step Progress Bar -->
+                <div class="flex items-center justify-between text-xs text-slate-400 pt-1">
+                    <span>Etapa atual: <strong id="step-counter" class="text-yellow-400 font-mono">0 / 0</strong></span>
+                    <span id="level-badge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30">NÍVEL BÁSICO</span>
+                </div>
+            </div>
+
+            <!-- Algorithm / Method Checklist (Replaces Python Editor) -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-xl flex flex-col">
+                <div class="bg-slate-800/80 px-4 py-2.5 border-b border-slate-800 flex items-center justify-between">
+                    <span class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                        <i data-lucide="list-checks" class="w-4 h-4 text-yellow-400"></i> Roteiro de Simplificação
+                    </span>
+                    <span class="text-[11px] font-mono text-slate-400">Código Gray</span>
+                </div>
+                <div id="steps-list" class="p-3 font-sans text-xs overflow-y-auto bg-slate-950 text-slate-300 space-y-1.5">
+                    <!-- Dynamic step lines injected here -->
+                </div>
+            </div>
+
+            <!-- Truth Table Reference -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-xl flex-1 flex flex-col max-h-72">
+                <div class="bg-slate-800/80 px-4 py-2 border-b border-slate-800 flex items-center justify-between">
+                    <span class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                        <i data-lucide="table" class="w-4 h-4 text-indigo-400"></i> Tabela-Verdade de Origem
+                    </span>
+                    <span id="minterms-label" class="text-[11px] font-mono text-indigo-300">Σm(...)</span>
+                </div>
+                <div class="p-2 bg-slate-950 overflow-y-auto flex-1">
+                    <table class="w-full text-center font-mono text-xs border-collapse">
+                        <thead id="tt-head" class="text-slate-400 border-b border-slate-800 sticky top-0 bg-slate-950"></thead>
+                        <tbody id="tt-body" class="divide-y divide-slate-800/50"></tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Right Column (7 Cols): K-Map Grid, Groupings, Variable Elimination & Final Circuit -->
+        <section class="lg:col-span-7 flex flex-col gap-5">
+
+            <!-- Main K-Map Visual Stage -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-xl flex flex-col gap-4 flex-1">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                    <h2 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                        <i data-lucide="cpu" class="w-4 h-4 text-emerald-400"></i> Grade do Mapa de Karnaugh &amp; Agrupamentos
+                    </h2>
+                    <span id="kmap-action-badge" class="text-[11px] font-mono text-yellow-400 bg-yellow-950/60 px-2.5 py-0.5 rounded border border-yellow-800/50">Aguardando passo...</span>
+                </div>
+
+                <!-- K-Map Interactive Grid Container -->
+                <div class="bg-slate-950 rounded-xl border border-slate-800 p-4 flex flex-col items-center justify-center relative">
+                    <div id="kmap-visual-container" class="w-full flex flex-col items-center justify-center">
+                        <!-- Dynamic SVG/HTML K-Map rendered here -->
+                    </div>
+                    <!-- Legend for Groups -->
+                    <div id="groups-legend" class="flex flex-wrap gap-3 justify-center mt-4 pt-3 border-t border-slate-800/80 w-full text-xs">
+                        <span class="text-slate-500 italic text-[11px]">Os laços coloridos aparecerão conforme avançamos nos passos.</span>
+                    </div>
+                </div>
+
+                <!-- Step-by-Step Algebraic Simplification Breakdown -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Variable Cancellation Analyzer -->
+                    <div class="bg-slate-950 rounded-xl border border-slate-800 p-3.5 flex flex-col justify-between">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold text-blue-300 flex items-center gap-1.5">
+                                <i data-lucide="scissors" class="w-4 h-4 text-blue-400"></i> Análise de Corte de Variáveis
+                            </span>
+                            <span class="text-[10px] font-mono text-slate-500">Mudou = Corta!</span>
+                        </div>
+                        <div id="elimination-box" class="space-y-2 my-auto text-xs font-mono">
+                            <p class="text-slate-500 italic text-center py-3">Avance os passos para ver quais variáveis são eliminadas em cada grupo.</p>
+                        </div>
+                    </div>
+
+                    <!-- Final Boolean Expression & Gate Savings Chart -->
+                    <div class="bg-slate-950 rounded-xl border border-slate-800 p-3.5 flex flex-col justify-between">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold text-emerald-300 flex items-center gap-1.5">
+                                <i data-lucide="sparkles" class="w-4 h-4 text-emerald-400"></i> Expressão Simplificada &amp; Ganho
+                            </span>
+                            <span class="text-[10px] font-mono text-emerald-400">Economia de Hardware</span>
+                        </div>
+                        <div class="bg-slate-900 border border-slate-800 rounded-lg p-2.5 text-center my-1">
+                            <span class="text-[10px] text-slate-400 block uppercase">Função Final Mínima</span>
+                            <span id="final-expr" class="text-base sm:text-lg font-mono font-bold text-yellow-400">S = ?</span>
+                        </div>
+                        <!-- Mini Bar Comparison -->
+                        <div id="savings-chart" class="mt-2 space-y-1.5 text-[11px] font-mono">
+                            <!-- Injected dynamically -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pedagogy Tip Box -->
+                <div class="mt-auto bg-slate-950/70 border border-yellow-500/20 rounded-xl p-3.5 flex items-start gap-3">
+                    <div class="p-2 bg-yellow-500/10 rounded-lg text-yellow-400 shrink-0">
+                        <i data-lucide="lightbulb" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h4 class="text-xs font-bold text-yellow-300 uppercase tracking-wide">Explicação Didática do Passo</h4>
+                        <p id="tip-text" class="text-xs text-slate-300 mt-0.5 leading-relaxed"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Console Output -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-xl flex flex-col h-36">
+                <div class="bg-slate-800/80 px-4 py-2 border-b border-slate-800 flex items-center justify-between">
+                    <span class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                        <i data-lucide="terminal" class="w-4 h-4 text-emerald-400"></i> Diário de Simplificação (Passo a Passo)
+                    </span>
+                    <button onclick="clearConsole()" class="text-[11px] text-slate-400 hover:text-slate-200 transition-colors">Limpar</button>
+                </div>
+                <div id="console-output" class="p-3 font-code text-xs text-emerald-400 bg-slate-950 flex-1 overflow-y-auto space-y-1">
+                    <div class="text-slate-500 italic">&gt;&gt;&gt; Clique em "Passo" ou "Auto" para resolver o Mapa de Karnaugh...</div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <footer class="bg-slate-900 border-t border-slate-800 py-3 text-center text-xs text-slate-500">
+        <p>Ambiente Lúdico de Circuitos Digitais e Lógica Booleana</p>
+        <p class="mt-1">Prof. Strauss</p>
+    </footer>
+
+    <script>
+        // Group color palette
+        const GROUP_COLORS = [
+            { stroke: '#34d399', fill: 'rgba(16, 185, 129, 0.22)', text: 'text-emerald-300', badge: 'bg-emerald-950 border-emerald-500 text-emerald-300' },
+            { stroke: '#60a5fa', fill: 'rgba(59, 130, 246, 0.22)', text: 'text-blue-300', badge: 'bg-blue-950 border-blue-500 text-blue-300' },
+            { stroke: '#f472b6', fill: 'rgba(236, 72, 153, 0.22)', text: 'text-pink-300', badge: 'bg-pink-950 border-pink-500 text-pink-300' },
+            { stroke: '#facc15', fill: 'rgba(234, 179, 8, 0.22)', text: 'text-yellow-300', badge: 'bg-yellow-950 border-yellow-500 text-yellow-300' }
+        ];
+
+        const PRESETS = {
+            b1: {
+                title: "1. [Básico 2 Var] Dupla Simples (2x2)",
+                level: "NÍVEL BÁSICO • 2 VARIÁVEIS",
+                vars: ["A", "B"],
+                rowVar: "A", colVar: "B",
+                rowLabels: ["0", "1"], colLabels: ["0", "1"],
+                // grid[r][c] = { val, minterm, bits }
+                grid: [
+                    [ { val: 0, m: 0, bits: "00" }, { val: 1, m: 1, bits: "01" } ],
+                    [ { val: 0, m: 2, bits: "10" }, { val: 1, m: 3, bits: "11" } ]
+                ],
+                mintermsLabel: "Σm(1, 3)",
+                rawGates: 3, optGates: 0,
+                steps: [
+                    {
+                        label: "1. Montar a grade 2x2 com variáveis A (linhas) e B (colunas)",
+                        badge: "Estrutura da Grade",
+                        tip: "Com 2 variáveis (A e B), temos 2² = 4 combinações possíveis. As linhas representam A (0 ou 1) e as colunas representam B (0 ou 1).",
+                        showValues: false, activeMinterms: [], groups: [],
+                        elim: [], expr: "S = ?",
+                        log: "Grade 2x2 criada para as variáveis A e B."
+                    },
+                    {
+                        label: "2. Transferir os '1's da Tabela-Verdade (m1 e m3) para o mapa",
+                        badge: "Preenchendo Valores",
+                        tip: "Olhando a Tabela-Verdade, a saída S vale 1 nas linhas m1 (A=0, B=1) e m3 (A=1, B=1). Colocamos '1' nessas duas células e '0' nas demais.",
+                        showValues: true, activeMinterms: [1, 3], groups: [],
+                        elim: [], expr: "S = A'B + AB",
+                        log: "Valores inseridos: m1=1 e m3=1. Expressão bruta: S = A'B + AB."
+                    },
+                    {
+                        label: "3. Formar o maior grupo possível (Dupla vertical: m1 e m3)",
+                        badge: "Agrupamento (Potência de 2)",
+                        tip: "Regra de Ouro: agrupamos '1's vizinhos em potências de 2 (1, 2, 4, 8...). Aqui m1 e m3 estão colados verticalmente, formando uma DUPLA!",
+                        showValues: true, activeMinterms: [1, 3],
+                        groups: [{ name: "Grupo 1 (Dupla)", cells: [[0,1], [1,1]], term: "B", colorIdx: 0 }],
+                        elim: [
+                            { group: "Grupo 1 (m1, m3)", kept: "B = 1 (mantém B)", dropped: "A mudou de 0 → 1 (CORTA A!)" }
+                        ],
+                        expr: "S = B",
+                        log: "Dupla vertical formada por {m1, m3}."
+                    },
+                    {
+                        label: "4. Eliminar a variável que mudou e escrever a expressão final",
+                        badge: "Simplificação Concluída",
+                        tip: "Dentro da dupla verde, A mudou de 0 para 1, então A é eliminada! Já B permaneceu fixo em 1. Resultado: S = B (economizamos 3 portas lógicas!).",
+                        showValues: true, activeMinterms: [],
+                        groups: [{ name: "Grupo 1 (Dupla)", cells: [[0,1], [1,1]], term: "B", colorIdx: 0 }],
+                        elim: [
+                            { group: "Grupo 1 (m1, m3)", kept: "B = 1 → B", dropped: "A: 0 → 1 (Eliminada)" }
+                        ],
+                        expr: "S = B",
+                        log: "Concluído! Expressão simplificada: S = B."
+                    }
+                ]
+            },
+
+            b2: {
+                title: "2. [Básico 3 Var] Quadra Horizontal (2x4)",
+                level: "NÍVEL BÁSICO • 3 VARIÁVEIS",
+                vars: ["A", "B", "C"],
+                rowVar: "A", colVar: "BC",
+                rowLabels: ["0", "1"], colLabels: ["00", "01", "11", "10"],
+                grid: [
+                    [ { val: 0, m: 0, bits: "000" }, { val: 0, m: 1, bits: "001" }, { val: 0, m: 3, bits: "011" }, { val: 0, m: 2, bits: "010" } ],
+                    [ { val: 1, m: 4, bits: "100" }, { val: 1, m: 5, bits: "101" }, { val: 1, m: 7, bits: "111" }, { val: 1, m: 6, bits: "110" } ]
+                ],
+                mintermsLabel: "Σm(4, 5, 6, 7)",
+                rawGates: 5, optGates: 0,
+                steps: [
+                    {
+                        label: "1. Atenção ao Código Gray nas colunas BC: 00, 01, 11, 10!",
+                        badge: "Regra do Código Gray",
+                        tip: "CUIDADO! Na ordem das colunas BC, pulamos de 01 direto para 11 (e não 10). Isso garante que apenas 1 bit mude entre células vizinhas!",
+                        showValues: false, activeMinterms: [], groups: [],
+                        elim: [], expr: "S = ?",
+                        log: "Grade 2x4 montada respeitando o Código Gray (00, 01, 11, 10)."
+                    },
+                    {
+                        label: "2. Preencher os '1's na linha A=1 (mintermos m4, m5, m7, m6)",
+                        badge: "Preenchendo Valores",
+                        tip: "Preenchemos toda a linha inferior (onde A=1) com '1'. Observe que m6 (110) fica na última coluna e m7 (111) na terceira coluna.",
+                        showValues: true, activeMinterms: [4, 5, 6, 7], groups: [],
+                        elim: [], expr: "S = AB'C' + AB'C + ABC + ABC'",
+                        log: "Mintermos m4, m5, m6, m7 preenchidos com 1."
+                    },
+                    {
+                        label: "3. Agrupar todos os 4 vizinhos em uma QUADRA horizontal",
+                        badge: "Agrupamento em Quadra",
+                        tip: "Quanto MAIOR o grupo (potência de 2), mais variáveis eliminamos! Como temos 4 células vizinhas com '1', formamos uma QUADRA inteira.",
+                        showValues: true, activeMinterms: [4, 5, 6, 7],
+                        groups: [{ name: "Grupo 1 (Quadra)", cells: [[1,0], [1,1], [1,2], [1,3]], term: "A", colorIdx: 0 }],
+                        elim: [
+                            { group: "Quadra {m4,m5,m7,m6}", kept: "A = 1 (fixo em toda linha)", dropped: "B (0→1) e C (0→1) mudaram!" }
+                        ],
+                        expr: "S = A",
+                        log: "Quadra formada! Uma quadra elimina 2 variáveis de uma vez."
+                    },
+                    {
+                        label: "4. Resultado: B e C são eliminados; sobra apenas S = A",
+                        badge: "Simplificação Concluída",
+                        tip: "Na quadra, tanto B quanto C assumiram valores 0 e 1, sendo ambos cortados. Apenas A ficou constante em 1. Todo aquele circuito virou um simples fio ligado em A!",
+                        showValues: true, activeMinterms: [],
+                        groups: [{ name: "Grupo 1 (Quadra)", cells: [[1,0], [1,1], [1,2], [1,3]], term: "A", colorIdx: 0 }],
+                        elim: [
+                            { group: "Quadra {m4,m5,m7,m6}", kept: "A = 1 → A", dropped: "B e C eliminadas" }
+                        ],
+                        expr: "S = A",
+                        log: "Concluído! Expressão final: S = A."
+                    }
+                ]
+            },
+
+            b3: {
+                title: "3. [Básico 3 Var] Dobradura nas Bordas (Wrap-Around)",
+                level: "NÍVEL BÁSICO • ADJACÊNCIA DE BORDAS",
+                vars: ["A", "B", "C"],
+                rowVar: "A", colVar: "BC",
+                rowLabels: ["0", "1"], colLabels: ["00", "01", "11", "10"],
+                grid: [
+                    [ { val: 1, m: 0, bits: "000" }, { val: 0, m: 1, bits: "001" }, { val: 0, m: 3, bits: "011" }, { val: 1, m: 2, bits: "010" } ],
+                    [ { val: 1, m: 4, bits: "100" }, { val: 0, m: 5, bits: "101" }, { val: 0, m: 7, bits: "111" }, { val: 1, m: 6, bits: "110" } ]
+                ],
+                mintermsLabel: "Σm(0, 2, 4, 6)",
+                rawGates: 5, optGates: 1,
+                steps: [
+                    {
+                        label: "1. Preencher os '1's nas colunas extremas (BC=00 e BC=10)",
+                        badge: "Preenchendo Valores",
+                        tip: "Colocamos '1' em m0, m4 (coluna esquerda BC=00) e m2, m6 (coluna direita BC=10).",
+                        showValues: true, activeMinterms: [0, 2, 4, 6], groups: [],
+                        elim: [], expr: "S = A'B'C' + A'BC' + AB'C' + ABC'",
+                        log: "Preenchidos m0, m2, m4, m6."
+                    },
+                    {
+                        label: "2. Visualizar o mapa como um CILINDRO (borda esquerda toca a direita)",
+                        badge: "Propriedade Cilíndrica",
+                        tip: "O Mapa de Karnaugh NÃO é plano: a borda esquerda (00) é vizinha da borda direita (10), pois entre 00 e 10 muda apenas o bit B!",
+                        showValues: true, activeMinterms: [0, 2, 4, 6], groups: [],
+                        elim: [], expr: "S = ?",
+                        log: "Identificada adjacência entre coluna 00 e coluna 10."
+                    },
+                    {
+                        label: "3. Enlaçar as 4 células das bordas em UMA única Quadra!",
+                        badge: "Quadra Envolvente",
+                        tip: "Em vez de fazer duas duplas separadas, dobramos o mapa e unimos os 4 '1's em uma única QUADRA envolvente (wrap-around)!",
+                        showValues: true, activeMinterms: [0, 2, 4, 6],
+                        groups: [{ name: "Quadra Bordas", cells: [[0,0], [1,0], [0,3], [1,3]], term: "C'", colorIdx: 1 }],
+                        elim: [
+                            { group: "Quadra {m0,m4,m2,m6}", kept: "C = 0 (mantém C')", dropped: "A (0→1) e B (0→1) mudaram!" }
+                        ],
+                        expr: "S = C'",
+                        log: "Quadra envolvente formada pelas colunas 00 e 10."
+                    },
+                    {
+                        label: "4. Expressão Final: apenas C permaneceu fixo em 0 → S = C'",
+                        badge: "Simplificação Concluída",
+                        tip: "Veja a mágica: A variou de 0 para 1; B variou de 0 (em 00) para 1 (em 10); somente C ficou igual a 0 nas 4 células. Logo, S = C'!",
+                        showValues: true, activeMinterms: [],
+                        groups: [{ name: "Quadra Bordas", cells: [[0,0], [1,0], [0,3], [1,3]], term: "C'", colorIdx: 1 }],
+                        elim: [
+                            { group: "Quadra {m0,m4,m2,m6}", kept: "C = 0 → C'", dropped: "A e B eliminadas" }
+                        ],
+                        expr: "S = C'",
+                        log: "Concluído! Expressão final: S = C' (apenas 1 porta NOT)."
+                    }
+                ]
+            },
+
+            i1: {
+                title: "4. [Interm. 4 Var] Octeto + Dupla com Sobreposição (4x4)",
+                level: "NÍVEL INTERMEDIÁRIO • 4 VARIÁVEIS",
+                vars: ["A", "B", "C", "D"],
+                rowVar: "AB", colVar: "CD",
+                rowLabels: ["00", "01", "11", "10"], colLabels: ["00", "01", "11", "10"],
+                grid: [
+                    [ { val: 0, m: 0, bits: "0000" }, { val: 0, m: 1, bits: "0001" }, { val: 0, m: 3, bits: "0011" }, { val: 0, m: 2, bits: "0010" } ],
+                    [ { val: 1, m: 4, bits: "0100" }, { val: 1, m: 5, bits: "0101" }, { val: 1, m: 7, bits: "0111" }, { val: 1, m: 6, bits: "0110" } ],
+                    [ { val: 1, m: 12, bits: "1100" }, { val: 1, m: 13, bits: "1101" }, { val: 1, m: 15, bits: "1111" }, { val: 1, m: 14, bits: "1110" } ],
+                    [ { val: 0, m: 8, bits: "1000" }, { val: 0, m: 9, bits: "1001" }, { val: 1, m: 11, bits: "1011" }, { val: 0, m: 10, bits: "1010" } ]
+                ],
+                mintermsLabel: "Σm(4,5,6,7,11,12,13,14,15)",
+                rawGates: 10, optGates: 2,
+                steps: [
+                    {
+                        label: "1. Preencher a grade 4x4 (16 células) com Código Gray em AB e CD",
+                        badge: "Mapa 4 Variáveis",
+                        tip: "Com 4 variáveis, temos 16 células. Tanto as linhas (AB) quanto as colunas (CD) seguem a sequência Gray: 00, 01, 11, 10.",
+                        showValues: true, activeMinterms: [4,5,6,7,11,12,13,14,15], groups: [],
+                        elim: [], expr: "9 mintermos (expressão gigante!)",
+                        log: "Grade 4x4 preenchida com 9 mintermos."
+                    },
+                    {
+                        label: "2. Procurar primeiro por OCTETOS (grupos de 8 '1's adjacentes)",
+                        badge: "Passo 1: Octeto (8 células)",
+                        tip: "Sempre comece pelos maiores grupos! As duas linhas centrais (AB=01 e AB=11) estão 100% preenchidas com '1', formando um OCTETO!",
+                        showValues: true, activeMinterms: [4,5,6,7,12,13,14,15],
+                        groups: [{ name: "Octeto Central", cells: [[1,0],[1,1],[1,2],[1,3],[2,0],[2,1],[2,2],[2,3]], term: "B", colorIdx: 0 }],
+                        elim: [
+                            { group: "Octeto (8 células)", kept: "B = 1 (fixo nas 2 linhas)", dropped: "A, C e D variaram (3 cortes!)" }
+                        ],
+                        expr: "S = B + ...",
+                        log: "Octeto encontrado! Um octeto elimina 3 variáveis, sobrando apenas B."
+                    },
+                    {
+                        label: "3. Cobrir o '1' restante (m11) reaproveitando o vizinho m15 (Sobreposição)",
+                        badge: "Passo 2: Sobreposição",
+                        tip: "Sobrou o mintermo m11 (AB=10, CD=11) sozinho embaixo. Regra importante: PODEMOS reutilizar células já agrupadas para formar grupos maiores! Juntamos m11 + m15 em uma DUPLA.",
+                        showValues: true, activeMinterms: [11, 15],
+                        groups: [
+                            { name: "Octeto Central", cells: [[1,0],[1,1],[1,2],[1,3],[2,0],[2,1],[2,2],[2,3]], term: "B", colorIdx: 0 },
+                            { name: "Dupla (m15, m11)", cells: [[2,2], [3,2]], term: "ACD", colorIdx: 1 }
+                        ],
+                        elim: [
+                            { group: "Octeto (8 células)", kept: "B = 1 → B", dropped: "A, C, D eliminadas" },
+                            { group: "Dupla {m15, m11}", kept: "A=1, C=1, D=1 → ACD", dropped: "B mudou (1 → 0)" }
+                        ],
+                        expr: "S = B + ACD",
+                        log: "Dupla formada por {m15, m11} usando sobreposição."
+                    },
+                    {
+                        label: "4. Todos os '1's cobertos! Expressão Mínima: S = B + ACD",
+                        badge: "Simplificação Concluída",
+                        tip: "Todos os '1's do mapa estão dentro de pelo menos um laço. Somamos os termos de cada grupo: S = B + ACD. Reduzimos de 10 portas para apenas 2!",
+                        showValues: true, activeMinterms: [],
+                        groups: [
+                            { name: "Octeto Central", cells: [[1,0],[1,1],[1,2],[1,3],[2,0],[2,1],[2,2],[2,3]], term: "B", colorIdx: 0 },
+                            { name: "Dupla {m15, m11}", cells: [[2,2], [3,2]], term: "ACD", colorIdx: 1 }
+                        ],
+                        elim: [
+                            { group: "Octeto (8 células)", kept: "B", dropped: "A, C, D" },
+                            { group: "Dupla {m15, m11}", kept: "ACD", dropped: "B" }
+                        ],
+                        expr: "S = B + ACD",
+                        log: "Concluído! Expressão mínima: S = B + ACD."
+                    }
+                ]
+            },
+
+            i2: {
+                title: "5. [Interm. 4 Var] Os 4 Cantos do Mapa (Toroide 2D)",
+                level: "NÍVEL INTERMEDIÁRIO • ADJACÊNCIA DUPLA",
+                vars: ["A", "B", "C", "D"],
+                rowVar: "AB", colVar: "CD",
+                rowLabels: ["00", "01", "11", "10"], colLabels: ["00", "01", "11", "10"],
+                grid: [
+                    [ { val: 1, m: 0, bits: "0000" }, { val: 0, m: 1, bits: "0001" }, { val: 0, m: 3, bits: "0011" }, { val: 1, m: 2, bits: "0010" } ],
+                    [ { val: 0, m: 4, bits: "0100" }, { val: 0, m: 5, bits: "0101" }, { val: 0, m: 7, bits: "0111" }, { val: 0, m: 6, bits: "0110" } ],
+                    [ { val: 0, m: 12, bits: "1100" }, { val: 0, m: 13, bits: "1101" }, { val: 0, m: 15, bits: "1111" }, { val: 0, m: 14, bits: "1110" } ],
+                    [ { val: 1, m: 8, bits: "1000" }, { val: 0, m: 9, bits: "1001" }, { val: 0, m: 11, bits: "1011" }, { val: 1, m: 10, bits: "1010" } ]
+                ],
+                mintermsLabel: "Σm(0, 2, 8, 10)",
+                rawGates: 5, optGates: 1,
+                steps: [
+                    {
+                        label: "1. Preencher os '1's exatamente nos 4 cantos extremos (m0, m2, m8, m10)",
+                        badge: "Preenchendo os Cantos",
+                        tip: "Observe os quatro cantos do tabuleiro 4x4: m0 (0000), m2 (0010), m8 (1000) e m10 (1010).",
+                        showValues: true, activeMinterms: [0, 2, 8, 10], groups: [],
+                        elim: [], expr: "S = A'B'C'D' + A'B'CD' + AB'C'D' + AB'CD'",
+                        log: "4 cantos preenchidos: m0, m2, m8, m10."
+                    },
+                    {
+                        label: "2. Dobrar horizontalmente E verticalmente (geometria de rosquinha/toroide)",
+                        badge: "Adjacência dos 4 Cantos",
+                        tip: "No Mapa de Karnaugh 4x4, o topo toca a base E a esquerda toca a direita. Por isso, os 4 cantos se encontram em um único ponto e formam UMA QUADRA!",
+                        showValues: true, activeMinterms: [0, 2, 8, 10], groups: [],
+                        elim: [], expr: "S = ?",
+                        log: "Identificada adjacência simultânea entre os 4 cantos."
+                    },
+                    {
+                        label: "3. Agrupar os 4 cantos em uma única Quadra",
+                        badge: "Quadra dos Cantos",
+                        tip: "Unindo os 4 cantos em uma quadra, eliminamos 2 variáveis de uma vez em vez de deixar 4 termos isolados!",
+                        showValues: true, activeMinterms: [0, 2, 8, 10],
+                        groups: [{ name: "Quadra 4 Cantos", cells: [[0,0], [0,3], [3,0], [3,3]], term: "B'D'", colorIdx: 2 }],
+                        elim: [
+                            { group: "Cantos {m0,m2,m8,m10}", kept: "B=0 e D=0 → B'D'", dropped: "A (0→1) e C (0→1) mudaram!" }
+                        ],
+                        expr: "S = B'D'",
+                        log: "Quadra formada pelos 4 cantos: {m0, m2, m8, m10}."
+                    },
+                    {
+                        label: "4. Resultado: B=0 e D=0 permanecem fixos → S = B'D'",
+                        badge: "Simplificação Concluída",
+                        tip: "Comparando os bits dos 4 cantos (0000, 0010, 1000, 1010), note que o 2º bit (B) é sempre 0 e o 4º bit (D) é sempre 0. Expressão final: S = B' · D'.",
+                        showValues: true, activeMinterms: [],
+                        groups: [{ name: "Quadra 4 Cantos", cells: [[0,0], [0,3], [3,0], [3,3]], term: "B'D'", colorIdx: 2 }],
+                        elim: [
+                            { group: "Cantos {m0,m2,m8,m10}", kept: "B=0, D=0 → B'D'", dropped: "A e C eliminadas" }
+                        ],
+                        expr: "S = B'D'",
+                        log: "Concluído! Expressão mínima: S = B'D'."
+                    }
+                ]
+            },
+
+            i3: {
+                title: "6. [Interm. 4 Var] Condição Don't Care (X) — Coringa!",
+                level: "NÍVEL INTERMEDIÁRIO • DON'T CARE (X)",
+                vars: ["A", "B", "C", "D"],
+                rowVar: "AB", colVar: "CD",
+                rowLabels: ["00", "01", "11", "10"], colLabels: ["00", "01", "11", "10"],
+                grid: [
+                    [ { val: 0, m: 0, bits: "0000" }, { val: 1, m: 1, bits: "0001" }, { val: "X", m: 3, bits: "0011" }, { val: 0, m: 2, bits: "0010" } ],
+                    [ { val: 0, m: 4, bits: "0100" }, { val: 1, m: 5, bits: "0101" }, { val: "X", m: 7, bits: "0111" }, { val: 0, m: 6, bits: "0110" } ],
+                    [ { val: 0, m: 12, bits: "1100" }, { val: 0, m: 13, bits: "1101" }, { val: "X", m: 15, bits: "1111" }, { val: 0, m: 14, bits: "1110" } ],
+                    [ { val: 0, m: 8, bits: "1000" }, { val: 0, m: 9, bits: "1001" }, { val: 0, m: 11, bits: "1011" }, { val: 0, m: 10, bits: "1010" } ]
+                ],
+                mintermsLabel: "Σm(1, 5) + d(3, 7, 15)",
+                rawGates: 3, optGates: 1,
+                steps: [
+                    {
+                        label: "1. Preencher os '1's obrigatórios (m1, m5) e os 'X' (Don't Care: m3, m7, m15)",
+                        badge: "O que é Don't Care (X)?",
+                        tip: "O 'X' (Don't Care / Irrelevante) representa estados que nunca ocorrem na prática (ex: dígitos 10 a 15 em BCD). Ele funciona como um CORINGA: vale 1 se ajudar a aumentar um grupo, ou 0 se não ajudar!",
+                        showValues: true, activeMinterms: [1, 5, 3, 7, 15], groups: [],
+                        elim: [], expr: "Sem X: S = A'C'D",
+                        log: "Preenchidos m1=1, m5=1 e coringas X em m3, m7, m15."
+                    },
+                    {
+                        label: "2. Usar m3='X' e m7='X' como '1' para transformar a dupla em QUADRA!",
+                        badge: "Usando o Coringa X",
+                        tip: "Sem os 'X', m1 e m5 formariam apenas uma dupla (A'C'D). Mas incorporando m3 e m7 (que são 'X'), aumentamos o grupo para uma QUADRA {m1, m3, m5, m7}!",
+                        showValues: true, activeMinterms: [1, 3, 5, 7],
+                        groups: [{ name: "Quadra com X", cells: [[0,1], [0,2], [1,1], [1,2]], term: "A'D", colorIdx: 3 }],
+                        elim: [
+                            { group: "Quadra {m1,m3,m5,m7}", kept: "A=0 e D=1 → A'D", dropped: "B (0→1) e C (0→1) cortados!" }
+                        ],
+                        expr: "S = A'D",
+                        log: "m3 e m7 assumiram valor 1 para formar uma Quadra."
+                    },
+                    {
+                        label: "3. Ignorar o 'X' isolado em m15 (ele assume valor 0!)",
+                        badge: "Ignorando X Inútil",
+                        tip: "REGRA CRUCIAL: Nunca crie um grupo só para cobrir 'X'! O coringa m15 não ajuda a aumentar nenhum '1', então deixamos m15 = 0.",
+                        showValues: true, activeMinterms: [15],
+                        groups: [{ name: "Quadra com X", cells: [[0,1], [0,2], [1,1], [1,2]], term: "A'D", colorIdx: 3 }],
+                        elim: [
+                            { group: "Quadra {m1,m3,m5,m7}", kept: "A=0, D=1 → A'D", dropped: "m15 (X) ignorado = 0" }
+                        ],
+                        expr: "S = A'D",
+                        log: "m15='X' descartado pois não cobre nenhum '1' obrigatório."
+                    },
+                    {
+                        label: "4. Expressão Final Mínima: S = A'D (mais simples graças aos Don't Care)",
+                        badge: "Simplificação Concluída",
+                        tip: "Usando inteligentemente os coringas m3 e m7 e ignorando m15, simplificamos a função para apenas S = A'D.",
+                        showValues: true, activeMinterms: [],
+                        groups: [{ name: "Quadra com X", cells: [[0,1], [0,2], [1,1], [1,2]], term: "A'D", colorIdx: 3 }],
+                        elim: [
+                            { group: "Quadra {m1,m3,m5,m7}", kept: "A=0, D=1 → A'D", dropped: "B e C eliminadas" }
+                        ],
+                        expr: "S = A'D",
+                        log: "Concluído! Expressão final: S = A'D."
+                    }
+                ]
+            }
+        };
+
+        let currentKey = 'b1';
+        let currentStep = 0;
+        let autoTimer = null;
+
+        window.onload = () => {
+            lucide.createIcons();
+            loadPreset('b1');
+        };
+
+        function loadPreset(key) {
+            pauseAuto();
+            currentKey = key;
+            currentStep = 0;
+            const p = PRESETS[key];
+
+            document.getElementById('level-badge').innerText = p.level;
+            document.getElementById('minterms-label').innerText = p.mintermsLabel;
+
+            renderTruthTable();
+            renderStep();
+            clearConsole();
+            appendLog(`Carregado: ${p.title}`);
+            appendLog(p.steps[0].log);
+        }
+
+        function renderTruthTable() {
+            const p = PRESETS[currentKey];
+            const head = document.getElementById('tt-head');
+            const body = document.getElementById('tt-body');
+
+            head.innerHTML = `<tr><th class="py-1.5 text-slate-500">m</th>${p.vars.map(v => `<th class="py-1.5">${v}</th>`).join('')}<th class="py-1.5 text-emerald-400">S</th></tr>`;
+
+            // Flatten and sort by minterm index
+            const flat = [];
+            p.grid.forEach(row => row.forEach(cell => flat.push(cell)));
+            flat.sort((a, b) => a.m - b.m);
+
+            const stepObj = p.steps[currentStep];
+            const activeSet = new Set(stepObj.activeMinterms || []);
+
+            body.innerHTML = flat.map(cell => {
+                const isAct = activeSet.has(cell.m);
+                const valColor = cell.val === 1 ? 'text-emerald-400 font-bold' : (cell.val === 'X' ? 'text-amber-400 font-bold' : 'text-slate-500');
+                return `
+                    <tr class="${isAct ? 'bg-yellow-500/20 text-white font-bold' : 'text-slate-400'}">
+                        <td class="py-1 text-slate-500">m${cell.m}</td>
+                        ${cell.bits.split('').map(b => `<td class="py-1">${b}</td>`).join('')}
+                        <td class="py-1 ${valColor}">${cell.val}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderStep() {
+            const p = PRESETS[currentKey];
+            const step = p.steps[currentStep];
+
+            document.getElementById('step-counter').innerText = `${currentStep + 1} / ${p.steps.length}`;
+            document.getElementById('kmap-action-badge').innerText = step.badge;
+            document.getElementById('tip-text').innerText = step.tip;
+            document.getElementById('final-expr').innerText = step.expr;
+
+            // Render Steps Checklist
+            const listEl = document.getElementById('steps-list');
+            listEl.innerHTML = p.steps.map((s, idx) => `
+                <div onclick="jumpToStep(${idx})" class="step-line cursor-pointer px-3 py-2 rounded-lg border-l-4 ${idx === currentStep ? 'active text-yellow-200' : (idx < currentStep ? 'border-emerald-500/50 text-slate-400 bg-slate-900/50' : 'border-transparent text-slate-500 hover:bg-slate-900')}">
+                    ${s.label}
+                </div>
+            `).join('');
+
+            renderTruthTable();
+            renderKMapGrid(p, step);
+            renderEliminationBox(step);
+            renderSavingsChart(p, currentStep === p.steps.length - 1);
+        }
+
+        function renderKMapGrid(p, step) {
+            const rows = p.grid.length;
+            const cols = p.grid[0].length;
+            const activeSet = new Set(step.activeMinterms || []);
+
+            // Map cell [r,c] to group badges
+            const cellGroups = {};
+            (step.groups || []).forEach(g => {
+                g.cells.forEach(([r, c]) => {
+                    const key = `${r}-${c}`;
+                    if (!cellGroups[key]) cellGroups[key] = [];
+                    cellGroups[key].push(g);
+                });
+            });
+
+            let html = `<div class="inline-block select-none">`;
+            // Top Header (Col Variable + Gray Codes)
+            html += `<div class="flex items-end mb-1.5">
+                        <div class="w-16 h-10 flex items-center justify-center font-mono text-xs font-bold text-slate-400 border-b border-r border-slate-700 rounded-tl-lg bg-slate-900/70">
+                            ${p.rowVar} \ ${p.colVar}
+                        </div>`;
+            p.colLabels.forEach(cl => {
+                html += `<div class="w-16 sm:w-20 h-10 flex items-center justify-center font-mono text-sm font-bold text-indigo-300 bg-slate-900/50 border-b border-slate-700 mx-0.5 rounded-t-lg">${cl}</div>`;
+            });
+            html += `</div>`;
+
+            // Rows
+            for (let r = 0; r < rows; r++) {
+                html += `<div class="flex items-center my-1">
+                            <div class="w-16 h-16 sm:h-20 flex items-center justify-center font-mono text-sm font-bold text-purple-300 bg-slate-900/50 border-r border-slate-700 rounded-l-lg mr-0.5">
+                                ${p.rowLabels[r]}
+                            </div>`;
+                for (let c = 0; c < cols; c++) {
+                    const cell = p.grid[r][c];
+                    const isAct = activeSet.has(cell.m);
+                    const grps = cellGroups[`${r}-${c}`] || [];
+
+                    // Border & background based on groups
+                    let styleStr = '';
+                    let ringClass = 'border-2 border-slate-800 bg-slate-900';
+                    if (grps.length === 1) {
+                        const gc = GROUP_COLORS[grps[0].colorIdx];
+                        styleStr = `background-color: ${gc.fill}; border-color: ${gc.stroke}; box-shadow: inset 0 0 12px ${gc.fill};`;
+                        ringClass = 'border-2';
+                    } else if (grps.length > 1) {
+                        const gc1 = GROUP_COLORS[grps[0].colorIdx];
+                        const gc2 = GROUP_COLORS[grps[1].colorIdx];
+                        styleStr = `background: linear-gradient(135deg, ${gc1.fill} 50%, ${gc2.fill} 50%); border-color: #facc15;`;
+                        ringClass = 'border-2 ring-2 ring-yellow-400/50';
+                    }
+
+                    const valDisplay = !step.showValues ? '?' : cell.val;
+                    const valColor = !step.showValues ? 'text-slate-600' : (cell.val === 1 ? 'text-white' : (cell.val === 'X' ? 'text-amber-400' : 'text-slate-600'));
+
+                    // Group dots indicator
+                    const dots = grps.map(g => `<span class="w-2 h-2 rounded-full inline-block" style="background:${GROUP_COLORS[g.colorIdx].stroke}"></span>`).join('');
+
+                    html += `
+                        <div style="${styleStr}" class="w-16 sm:w-20 h-16 sm:h-20 mx-0.5 rounded-xl flex flex-col items-center justify-between p-1.5 relative transition-all ${ringClass} ${isAct ? 'cell-pop ring-2 ring-yellow-400' : ''}">
+                            <div class="w-full flex justify-between items-center text-[9px] font-mono text-slate-400">
+                                <span>m${cell.m}</span>
+                                <span class="flex gap-0.5">${dots}</span>
+                            </div>
+                            <span class="text-xl sm:text-2xl font-mono font-extrabold ${valColor}">${valDisplay}</span>
+                            <span class="text-[9px] font-mono text-slate-500">${cell.bits}</span>
+                        </div>
+                    `;
+                }
+                html += `</div>`;
+            }
+            html += `</div>`;
+
+            document.getElementById('kmap-visual-container').innerHTML = html;
+
+            // Update Legend
+            const legendEl = document.getElementById('groups-legend');
+            if (!step.groups || step.groups.length === 0) {
+                legendEl.innerHTML = `<span class="text-slate-500 italic text-[11px]">Nenhum grupo formado nesta etapa.</span>`;
+            } else {
+                legendEl.innerHTML = step.groups.map(g => {
+                    const gc = GROUP_COLORS[g.colorIdx];
+                    return `
+                        <span class="px-2.5 py-1 rounded-full border text-xs font-mono font-bold flex items-center gap-1.5 ${gc.badge}">
+                            <span class="w-2.5 h-2.5 rounded-full" style="background:${gc.stroke}"></span>
+                            ${g.name} → Termo: <u>${g.term}</u>
+                        </span>
+                    `;
+                }).join('');
+            }
+        }
+
+        function renderEliminationBox(step) {
+            const box = document.getElementById('elimination-box');
+            if (!step.elim || step.elim.length === 0) {
+                box.innerHTML = `<p class="text-slate-500 italic text-center py-3">Nenhuma variável analisada ainda. Avance para o agrupamento.</p>`;
+                return;
+            }
+            box.innerHTML = step.elim.map(item => `
+                <div class="p-2 rounded-lg bg-slate-900 border border-slate-800 space-y-1">
+                    <div class="font-bold text-indigo-300 text-[11px]">${item.group}</div>
+                    <div class="text-emerald-400 text-[11px]">✔ Mantém: ${item.kept}</div>
+                    <div class="text-rose-400 text-[11px] line-through opacity-80">✖ Corta: ${item.dropped}</div>
+                </div>
+            `).join('');
+        }
+
+        function renderSavingsChart(p, isDone) {
+            const chart = document.getElementById('savings-chart');
+            const rawPct = 100;
+            const optPct = Math.max(8, Math.round((p.optGates / p.rawGates) * 100));
+
+            chart.innerHTML = `
+                <div>
+                    <div class="flex justify-between text-[10px] text-slate-400 mb-0.5">
+                        <span>Circuito Bruto (Sem K-Map)</span>
+                        <span>${p.rawGates} portas lógicas</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden">
+                        <div class="h-full bg-rose-500/80 rounded-full" style="width:${rawPct}%"></div>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex justify-between text-[10px] text-emerald-300 mb-0.5">
+                        <span>Circuito Simplificado</span>
+                        <span>${isDone ? p.optGates + ' porta(s)' : 'calculando...'}</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden">
+                        <div class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width:${isDone ? optPct : 50}%"></div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function nextStep() {
+            const p = PRESETS[currentKey];
+            if (currentStep < p.steps.length - 1) {
+                currentStep++;
+                renderStep();
+                appendLog(`[Passo ${currentStep + 1}] ${p.steps[currentStep].log}`);
+                updateStatus(autoTimer ? 'Executando...' : 'Passo a Passo', autoTimer ? 'blue' : 'amber');
+            } else {
+                pauseAuto();
+                updateStatus('Concluído', 'emerald');
+            }
+        }
+
+        function jumpToStep(idx) {
+            pauseAuto();
+            currentStep = idx;
+            renderStep();
+            appendLog(`[Salto p/ Passo ${idx + 1}] ${PRESETS[currentKey].steps[idx].log}`);
+        }
+
+        function startAuto() {
+            if (autoTimer) return;
+            const p = PRESETS[currentKey];
+            if (currentStep >= p.steps.length - 1) {
+                currentStep = 0;
+                renderStep();
+            }
+            document.getElementById('btn-run').disabled = true;
+            document.getElementById('btn-pause').disabled = false;
+            updateStatus('Executando...', 'blue');
+            autoTimer = setInterval(() => {
+                if (currentStep >= PRESETS[currentKey].steps.length - 1) {
+                    pauseAuto();
+                    updateStatus('Concluído', 'emerald');
+                } else {
+                    nextStep();
+                }
+            }, 2200);
+        }
+
+        function pauseAuto() {
+            if (autoTimer) clearInterval(autoTimer);
+            autoTimer = null;
+            document.getElementById('btn-run').disabled = false;
+            document.getElementById('btn-pause').disabled = true;
+        }
+
+        function resetPreset() {
+            pauseAuto();
+            currentStep = 0;
+            renderStep();
+            clearConsole();
+            appendLog(`Reiniciado: ${PRESETS[currentKey].steps[0].log}`);
+            updateStatus('Início', 'slate');
+        }
+
+        function updateStatus(text, color) {
+            const badge = document.getElementById('status-badge');
+            const map = { slate: 'bg-slate-500', blue: 'bg-blue-500 animate-pulse', amber: 'bg-amber-500', emerald: 'bg-emerald-500' };
+            badge.innerHTML = `<span class="w-2 h-2 rounded-full ${map[color] || 'bg-slate-500'}"></span> ${text}`;
+        }
+
+        function appendLog(msg) {
+            const el = document.getElementById('console-output');
+            const line = document.createElement('div');
+            line.innerText = `>>> ${msg}`;
+            el.appendChild(line);
+            el.scrollTop = el.scrollHeight;
+        }
+
+        function clearConsole() {
+            document.getElementById('console-output').innerHTML = '';
+        }
+    </script>
+</body>
+</html>

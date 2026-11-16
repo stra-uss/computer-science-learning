@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Prof. Strauss | Algoritmos, Ciência da Computação, Engenharia da Computação </title>
+    <title>Prof. Strauss | Algoritmos, Ciência da Computação, Engenharia da Computação</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -32,6 +32,9 @@
             color: var(--text-main);
             line-height: 1.6;
             overflow-x: hidden;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
         }
 
         .bg-grid {
@@ -40,7 +43,7 @@
             left: 0;
             width: 100vw;
             height: 100vh;
-            background-image: 
+            background-image:
                 linear-gradient(to right, rgba(30, 41, 59, 0.2) 1px, transparent 1px),
                 linear-gradient(to bottom, rgba(30, 41, 59, 0.2) 1px, transparent 1px);
             background-size: 40px 40px;
@@ -88,33 +91,12 @@
             color: var(--accent-blue);
         }
 
-        .hero {
-            min-height: 35vh;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            text-align: center;
-            padding: 8rem 1rem 1rem 1rem;
-            max-width: 900px;
-            margin: 0 auto;
-        }
-
-        .hero-badge {
-            display: inline-block;
-            background-color: var(--accent-glow);
-            color: var(--accent-blue);
-            padding: 0.4rem 1rem;
-            border-radius: 50px;
-            font-size: 0.85rem;
-            font-weight: 600;
-            border: 1px solid rgba(59, 130, 246, 0.3);
-        }
-
         .container {
+            flex: 1;
+            width: 100%;
             max-width: 1200px;
             margin: 0 auto;
-            padding: 2rem 2rem 6rem 2rem;
+            padding: 7.5rem 2rem 5rem 2rem;
         }
 
         .group-tabs {
@@ -122,23 +104,28 @@
             justify-content: center;
             gap: 1rem;
             margin-bottom: 3rem;
+            flex-wrap: wrap;
         }
 
         .tab-btn {
             background: var(--bg-card);
             border: 1px solid var(--border-color);
             color: var(--text-muted);
-            padding: 0.75rem 2rem;
-            border-radius: 8px;
+            padding: 0.8rem 2.2rem;
+            border-radius: 10px;
+            font-size: 0.95rem;
             font-weight: 600;
             cursor: pointer;
             transition: var(--transition);
+            min-width: 190px;
+            text-align: center;
         }
 
         .tab-btn.active, .tab-btn:hover {
             background-color: var(--accent-glow);
             color: var(--accent-blue);
             border-color: var(--accent-blue);
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.12);
         }
 
         .content-section {
@@ -147,8 +134,9 @@
 
         .content-section.active {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
             gap: 1.5rem;
+            align-items: stretch;
             animation: fadeIn 0.4s ease forwards;
         }
 
@@ -160,45 +148,63 @@
         .card {
             background-color: var(--bg-card);
             border: 1px solid var(--border-color);
-            border-radius: 12px;
+            border-radius: 14px;
             padding: 2rem;
             transition: var(--transition);
             position: relative;
             overflow: hidden;
             cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            height: 100%;
         }
 
         .card:hover {
             border-color: var(--accent-blue);
             transform: translateY(-4px);
             background-color: var(--bg-card-hover);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+        }
+
+        .card-body {
+            flex: 1;
         }
 
         .card h3 {
             font-size: 1.25rem;
             font-weight: 600;
-            margin-bottom: 0.8rem;
+            margin-bottom: 0.85rem;
+            color: var(--text-main);
         }
 
         .card p {
             color: var(--text-muted);
             font-size: 0.95rem;
-            margin-bottom: 1.5rem;
+            margin-bottom: 1.75rem;
+            line-height: 1.6;
+        }
+
+        .card-footer {
+            margin-top: auto;
+            padding-top: 0.5rem;
         }
 
         .card-link {
             color: var(--accent-blue);
             text-decoration: none;
             font-weight: 600;
-            font-size: 0.9rem;
+            font-size: 0.92rem;
             display: inline-flex;
             align-items: center;
             gap: 6px;
             transition: var(--transition);
         }
 
+        .card:hover .card-link,
         .card-link:hover {
             gap: 10px;
+            color: #60a5fa;
         }
 
         /* Modal / Menu de Opções */
@@ -208,7 +214,7 @@
             left: 0;
             width: 100vw;
             height: 100vh;
-            background-color: rgba(10, 15, 29, 0.8);
+            background-color: rgba(10, 15, 29, 0.82);
             backdrop-filter: blur(8px);
             display: flex;
             justify-content: center;
@@ -228,10 +234,10 @@
             background-color: var(--bg-card);
             border: 1px solid var(--border-color);
             border-radius: 16px;
-            padding: 2.5rem;
+            padding: 2.25rem;
             width: 90%;
-            max-width: 450px;
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+            max-width: 460px;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55);
             transform: scale(0.95);
             transition: var(--transition);
         }
@@ -245,18 +251,22 @@
             justify-content: space-between;
             align-items: center;
             margin-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.9rem;
         }
 
         .modal-header h3 {
             font-size: 1.25rem;
             font-weight: 600;
+            color: var(--text-main);
         }
 
         .close-btn {
             background: none;
             border: none;
             color: var(--text-muted);
-            font-size: 1.5rem;
+            font-size: 1.6rem;
+            line-height: 1;
             cursor: pointer;
             transition: var(--transition);
         }
@@ -268,17 +278,17 @@
         .menu-options {
             display: flex;
             flex-direction: column;
-            gap: 0.8rem;
+            gap: 1rem;
         }
 
         .menu-option-item {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            background-color: rgba(30, 41, 59, 0.5);
+            background-color: rgba(30, 41, 59, 0.55);
             border: 1px solid var(--border-color);
-            padding: 1rem 1.2rem;
-            border-radius: 8px;
+            padding: 1rem 1.25rem;
+            border-radius: 10px;
             color: var(--text-main);
             text-decoration: none;
             font-weight: 500;
@@ -292,9 +302,74 @@
             transform: translateX(4px);
         }
 
+        /* Estilo do Combo Box no Modal */
+        .combo-label {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+        }
+
+        .combo-select {
+            width: 100%;
+            background-color: rgba(15, 23, 42, 0.9);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 0.9rem 1rem;
+            border-radius: 10px;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            outline: none;
+            transition: var(--transition);
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%2394a3b8' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 1rem center;
+            padding-right: 2.5rem;
+        }
+
+        .combo-select:hover, .combo-select:focus {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        .combo-select option {
+            background-color: #0f172a;
+            color: #f8fafc;
+            padding: 0.5rem;
+        }
+
+        .modal-action-btn {
+            width: 100%;
+            margin-top: 0.5rem;
+            background-color: var(--accent-blue);
+            color: #ffffff;
+            border: none;
+            padding: 0.95rem 1.25rem;
+            border-radius: 10px;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: var(--transition);
+        }
+
+        .modal-action-btn:hover {
+            background-color: #2563eb;
+            transform: translateY(-1px);
+            box-shadow: 0 8px 20px rgba(59, 130, 246, 0.3);
+        }
+
         footer {
             border-top: 1px solid var(--border-color);
-            padding: 3rem 2rem;
+            padding: 2.5rem 2rem;
             text-align: center;
             color: var(--text-muted);
             font-size: 0.9rem;
@@ -315,67 +390,153 @@
         <a href="#" class="logo">Prof. Strauss</a>
         <nav>
             <ul>
-                <li><a href="#hub">Platform</a></li>
-                <li><a href="#about">abbout</a></li>
+                <li><a href="#hub">Plataforma</a></li>
+                <li><a href="#sobre">Sobre</a></li>
             </ul>
         </nav>
     </header>
 
-    <section class="hero">
-        <span class="hero-badge">Computer Science Learning</span>
-    </section>
-
     <main class="container" id="hub">
         <div class="group-tabs">
-            <button class="tab-btn active" onclick="switchGroup('simulations', event)">1. Simulations</button>
-            <button class="tab-btn" onclick="switchGroup('exercises', event)">2. Exercises</button>
+            <button class="tab-btn active" onclick="switchGroup('simulacoes', event)">1. Simulações</button>
+            <button class="tab-btn" onclick="switchGroup('exercicios', event)">2. Exercícios</button>
         </div>
 
-        <!-- Grupo 1: Simulations -->
-        <div id="simulations" class="content-section active">
-            <div class="card" onclick="openMenu('Programming and Algorithms')">
-                <h3>Programming and Algorithms</h3>
-                <p>Simule estruturas de dados avançadas, ordenação de grafos e complexidade em tempo real.</p>
-                <a href="#" class="card-link" onclick="event.stopPropagation(); openMenu('Programming and Algorithms');">Iniciar Simulação &rarr;</a>
+        <!-- Grupo 1: Simulações -->
+        <div id="simulacoes" class="content-section active">
+            <!-- 1º Card -->
+            <div class="card" onclick="openMenu('programacao', 'simulacoes')">
+                <div class="card-body">
+                    <h3>Programação e Algoritmos</h3>
+                    <p>Simule estruturas de dados avançadas, ordenação de grafos e complexidade em tempo real.</p>
+                </div>
+                <div class="card-footer">
+                    <a href="#" class="card-link" onclick="event.stopPropagation(); openMenu('programacao', 'simulacoes');">Iniciar Simulação &rarr;</a>
+                </div>
             </div>
+
+            <!-- 2º Card -->
             <div class="card">
-                <h3>Machine Learning</h3>
-                <p>Visualize redes neurais, descida de gradiente e fronteiras de decisão iterativas.</p>
-                <a href="#" class="card-link">Iniciar Simulação &rarr;</a>
+                <div class="card-body">
+                    <h3>Aprendizado de Máquina</h3>
+                    <p>Visualize redes neurais, descida de gradiente e fronteiras de decisão iterativas.</p>
+                </div>
+                <div class="card-footer">
+                    <a href="#" class="card-link">Iniciar Simulação &rarr;</a>
+                </div>
             </div>
-            <div class="card">
-                <h3>Statistics</h3>
-                <p>Execute testes de hipótese interativos, simulações de Monte Carlo e distribuições probabilísticas.</p>
-                <a href="#" class="card-link">Iniciar Simulação &rarr;</a>
+
+            <!-- 3º Card: Eletrônica Digital -->
+            <div class="card" onclick="openMenu('eletronica', 'simulacoes')">
+                <div class="card-body">
+                    <h3>Eletrônica Digital</h3>
+                    <p>Explore circuitos lógicos combinacionais, portas fundamentais, tabelas-verdade e simplificação por Mapa de Karnaugh.</p>
+                </div>
+                <div class="card-footer">
+                    <a href="#" class="card-link" onclick="event.stopPropagation(); openMenu('eletronica', 'simulacoes');">Iniciar Simulação &rarr;</a>
+                </div>
             </div>
+
+            <!-- 4º Card -->
             <div class="card">
-                <h3>Large Language Models</h3>
-                <p>Compreenda mecanismos de atenção, tokens, embeddings e pesos vetoriais visualmente.</p>
-                <a href="#" class="card-link">Iniciar Simulação &rarr;</a>
+                <div class="card-body">
+                    <h3>Estatística</h3>
+                    <p>Execute testes de hipótese interativos, simulações de Monte Carlo e distribuições probabilísticas.</p>
+                </div>
+                <div class="card-footer">
+                    <a href="#" class="card-link">Iniciar Simulação &rarr;</a>
+                </div>
+            </div>
+
+            <!-- 5º Card -->
+            <div class="card">
+                <div class="card-body">
+                    <h3>Modelos de Linguagem (LLMs)</h3>
+                    <p>Compreenda mecanismos de atenção, tokens, embeddings e pesos vetoriais visualmente.</p>
+                </div>
+                <div class="card-footer">
+                    <a href="#" class="card-link">Iniciar Simulação &rarr;</a>
+                </div>
+            </div>
+
+            <!-- 6º Card: Arquitetura de Computadores -->
+            <div class="card">
+                <div class="card-body">
+                    <h3>Arquitetura de Computadores</h3>
+                    <p>Analise o funcionamento da CPU, registradores, pipeline de instruções, hierarquia de memória e barramentos.</p>
+                </div>
+                <div class="card-footer">
+                    <a href="#" class="card-link">Iniciar Simulação &rarr;</a>
+                </div>
             </div>
         </div>
 
-        <!-- Grupo 2: Exercises -->
-        <div id="exercises" class="content-section">
-            <div class="card" onclick="openMenu('Programming and Algorithms')">
-                <h3>Programming and Algorithms</h3>
-                <p>Desafios práticos focados em algoritmos eficientes, otimização de código e lógica computacional.</p>
-                <a href="#" class="card-link" onclick="event.stopPropagation(); openMenu('Programming and Algorithms');">Resolver Exercícios &rarr;</a>
+        <!-- Grupo 2: Exercícios -->
+        <div id="exercicios" class="content-section">
+            <!-- 1º Card -->
+            <div class="card" onclick="openMenu('programacao', 'exercicios')">
+                <div class="card-body">
+                    <h3>Programação e Algoritmos</h3>
+                    <p>Desafios práticos focados em algoritmos eficientes, otimização de código e lógica computacional.</p>
+                </div>
+                <div class="card-footer">
+                    <a href="#" class="card-link" onclick="event.stopPropagation(); openMenu('programacao', 'exercicios');">Resolver Exercícios &rarr;</a>
+                </div>
             </div>
+
+            <!-- 2º Card -->
             <div class="card">
-                <h3>Machine Learning</h3>
-                <p>Implemente funções de perda, regressões e algoritmos de aprendizado supervisionado do zero.</p>
-                <a href="#" class="card-link">Resolver Exercícios &rarr;</a>
+                <div class="card-body">
+                    <h3>Aprendizado de Máquina</h3>
+                    <p>Implemente funções de perda, regressões e algoritmos de aprendizado supervisionado do zero.</p>
+                </div>
+                <div class="card-footer">
+                    <a href="#" class="card-link">Resolver Exercícios &rarr;</a>
+                </div>
             </div>
-            <div class="card">
-                <h3>Statistics</h3>
-                <p>Resolva problemas de probabilidade aplicada, inferência estatística e análise de variância.</p>
-                <a href="#" class="card-link">Resolver Exercícios &rarr;</a>
+
+            <!-- 3º Card: Eletrônica Digital -->
+            <div class="card" onclick="openMenu('eletronica', 'exercicios')">
+                <div class="card-body">
+                    <h3>Eletrônica Digital</h3>
+                    <p>Pratique álgebra booleana, projetos de circuitos lógicos e minimização de expressões com Mapa de Karnaugh.</p>
+                </div>
+                <div class="card-footer">
+                    <a href="#" class="card-link" onclick="event.stopPropagation(); openMenu('eletronica', 'exercicios');">Resolver Exercícios &rarr;</a>
+                </div>
             </div>
+
+            <!-- 4º Card -->
             <div class="card">
-                <h3>Large Language Models</h3>
-                <p>Exercícios sobre arquitetura Transformer, fine-tuning prático e manipulação de prompts.</p>
-                <a href="#" class="card-link">Resolver Exercícios &rarr;</a>
+                <div class="card-body">
+                    <h3>Estatística</h3>
+                    <p>Resolva problemas de probabilidade aplicada, inferência estatística e análise de variância.</p>
+                </div>
+                <div class="card-footer">
+                    <a href="#" class="card-link">Resolver Exercícios &rarr;</a>
+                </div>
+            </div>
+
+            <!-- 5º Card -->
+            <div class="card">
+                <div class="card-body">
+                    <h3>Modelos de Linguagem (LLMs)</h3>
+                    <p>Exercícios sobre arquitetura Transformer, ajuste fino prático e engenharia de prompts.</p>
+                </div>
+                <div class="card-footer">
+                    <a href="#" class="card-link">Resolver Exercícios &rarr;</a>
+                </div>
+            </div>
+
+            <!-- 6º Card: Arquitetura de Computadores -->
+            <div class="card">
+                <div class="card-body">
+                    <h3>Arquitetura de Computadores</h3>
+                    <p>Exercícios sobre conjuntos de instruções, organização de memória cache, aritmética binária e desempenho.</p>
+                </div>
+                <div class="card-footer">
+                    <a href="#" class="card-link">Resolver Exercícios &rarr;</a>
+                </div>
             </div>
         </div>
     </main>
@@ -384,20 +545,17 @@
     <div id="optionsModal" class="modal-overlay" onclick="closeMenu(event)">
         <div class="modal-card">
             <div class="modal-header">
-                <h3 id="modalTitle">Programming and Algorithms</h3>
-                <button class="close-btn" onclick="closeMenuDirect()">&times;</button>
+                <h3 id="modalTitle">Programação e Algoritmos</h3>
+                <button class="close-btn" onclick="closeMenuDirect()" aria-label="Fechar janela">&times;</button>
             </div>
-            <div class="menu-options">
-                <a href="algorithms-simulator-visualizador.html" class="menu-option-item">
-                    <span>Algorithms Simulator</span>
-                    <span>&rarr;</span>
-                </a>
+            <div id="modalContent" class="menu-options">
+                <!-- Conteúdo injetado dinamicamente -->
             </div>
         </div>
     </div>
 
-    <footer>
-        <p>&copy; 2026 <span>Prof. Strauss</span>. All rights Reserved.</p>
+    <footer id="sobre">
+        <p>&copy; 2026 <span>Prof. Strauss</span>. Todos os direitos reservados.</p>
     </footer>
 
     <script>
@@ -406,14 +564,73 @@
             document.querySelectorAll('.content-section').forEach(section => section.classList.remove('active'));
 
             document.getElementById(groupId).classList.add('active');
-            if(evt && evt.currentTarget) {
+            if (evt && evt.currentTarget) {
                 evt.currentTarget.classList.add('active');
             }
         }
 
-        function openMenu(topicName) {
-            document.getElementById('modalTitle').innerText = topicName;
+        function openMenu(topicKey, contextType) {
+            const modalTitle = document.getElementById('modalTitle');
+            const modalContent = document.getElementById('modalContent');
+
+            if (topicKey === 'programacao') {
+                modalTitle.innerText = 'Programação e Algoritmos';
+                if (contextType === 'exercicios') {
+                    modalContent.innerHTML = `
+                        <a href="algorithms-exercices-list-01.html" class="menu-option-item">
+                            <span>Lista de Exercícios 01</span>
+                            <span>&rarr;</span>
+                        </a>
+                    `;
+                } else {
+                    modalContent.innerHTML = `
+                        <a href="algorithms-simulator-visualizador.html" class="menu-option-item">
+                            <span>Simulador de Algoritmos</span>
+                            <span>&rarr;</span>
+                        </a>
+                    `;
+                }
+            } else if (topicKey === 'eletronica') {
+                modalTitle.innerText = 'Eletrônica Digital';
+                if (contextType === 'exercicios') {
+                    modalContent.innerHTML = `
+                        <div>
+                            <label for="eletronicaSelect" class="combo-label">Selecione a lista de exercícios:</label>
+                            <select id="eletronicaSelect" class="combo-select">
+                                <option value="electronic-exercises-gates.html">1) Lista de Portas Lógicas</option>
+                                <option value="electronic-exercises-karnaugh.html">2) Lista de Mapa de Karnaugh</option>
+                            </select>
+                        </div>
+                        <button type="button" class="modal-action-btn" onclick="acessarSimuladorEletronica()">
+                            <span>Acessar Lista</span>
+                            <span>&rarr;</span>
+                        </button>
+                    `;
+                } else {
+                    modalContent.innerHTML = `
+                        <div>
+                            <label for="eletronicaSelect" class="combo-label">Selecione o simulador desejado:</label>
+                            <select id="eletronicaSelect" class="combo-select">
+                                <option value="electronic-logic-gate-simulator.html">1) Portas Lógicas</option>
+                                <option value="electronic-karnaugh-map-simulator.html">2) Mapa de Karnaugh</option>
+                            </select>
+                        </div>
+                        <button type="button" class="modal-action-btn" onclick="acessarSimuladorEletronica()">
+                            <span>Acessar Ferramenta</span>
+                            <span>&rarr;</span>
+                        </button>
+                    `;
+                }
+            }
+
             document.getElementById('optionsModal').classList.add('active');
+        }
+
+        function acessarSimuladorEletronica() {
+            const select = document.getElementById('eletronicaSelect');
+            if (select && select.value) {
+                window.location.href = select.value;
+            }
         }
 
         function closeMenu(evt) {
