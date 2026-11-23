@@ -1,0 +1,2251 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visualizador de Complexidade Assintótica (Big-O) &amp; Recursão - PythonVis</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Font Inter & Fira Code -->
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        code: ['Fira Code', 'monospace']
+                    },
+                    colors: {
+                        python: {
+                            blue: '#3b82f6',
+                            yellow: '#eab308',
+                            dark: '#0f172a'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .code-line {
+            transition: all 0.2s ease;
+        }
+        .code-line.active {
+            background-color: rgba(234, 179, 8, 0.22);
+            border-left: 4px solid #eab308;
+            font-weight: 600;
+        }
+        .cell-highlight {
+            animation: pulseHighlight 0.5s cubic-bezier(0.4, 0, 0.6, 1);
+        }
+        @keyframes pulseHighlight {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.12); }
+        }
+        .var-card-update {
+            animation: popCard 0.4s ease-out;
+        }
+        @keyframes popCard {
+            0% { transform: scale(0.95); opacity: 0.8; }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes drawLine {
+            from { stroke-dashoffset: 1; }
+            to { stroke-dashoffset: 0; }
+        }
+        .line-draw {
+            stroke-dasharray: 1;
+            animation: drawLine 0.7s ease-out;
+        }
+        .bar-rect {
+            transition: height 0.55s cubic-bezier(0.34, 1.3, 0.64, 1), box-shadow 0.3s ease, opacity 0.3s ease;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col antialiased selection:bg-yellow-500 selection:text-slate-950">
+
+    <!-- Header / Navbar -->
+    <header class="bg-slate-900 border-b border-slate-800 px-4 py-3 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto flex flex-col xl:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3 w-full xl:w-auto justify-between xl:justify-start">
+                <div class="flex items-center gap-3">
+                    <div class="p-2 bg-gradient-to-tr from-blue-600 to-yellow-500 rounded-xl shadow-lg shadow-blue-500/20 text-white font-bold flex items-center justify-center">
+                        <i data-lucide="trending-up" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-lg text-white flex items-center gap-2">
+                            PythonVis <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-yellow-500/20 text-yellow-400 border border-yellow-500/30">COMPLEXIDADE BIG-O</span>
+                        </h1>
+                        <p class="text-xs text-slate-400">Análise Assintótica Interativa, Gráficos Lúdicos &amp; Versões Recursivas</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dual Combo Boxes: 13 Algoritmos + Versões Recursivas -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full xl:w-auto">
+                <!-- Combo Box 1: Os 13 Algoritmos (Complexidade Assintótica) -->
+                <div class="flex flex-col sm:flex-row sm:items-center gap-1.5">
+                    <label for="example-select" class="text-xs font-medium text-slate-400 flex items-center gap-1.5 whitespace-nowrap">
+                        <i data-lucide="gauge" class="w-4 h-4 text-yellow-400"></i> 13 Algoritmos (Big-O):
+                    </label>
+                    <select id="example-select" onchange="selectMainPreset(this.value)" class="bg-slate-800 border border-slate-700 text-slate-200 text-xs sm:text-sm rounded-lg focus:ring-2 focus:ring-yellow-500 focus:outline-none p-2 w-full sm:w-72 font-medium cursor-pointer shadow-sm">
+                        <option value="vars">1. Troca Simples — O(1)</option>
+                        <option value="vector">2. Soma em Vetor — O(n)</option>
+                        <option value="matrix">3. Matriz 2D — O(n²)</option>
+                        <option value="game">4. Árvore de Decisão — O(1) / O(d)</option>
+                        <option value="juros">5. Juros Compostos — O(n)</option>
+                        <option value="funcoes">6. Maior e Média — O(n)</option>
+                        <option value="fibo">7. Fibonacci Iterativo — O(n)</option>
+                        <option value="busca">8. Busca Binária — O(log n)</option>
+                        <option value="bubble">9. Bubble Sort — O(n²)</option>
+                        <option value="recursao">10. Fatorial Recursivo — O(n)</option>
+                        <option value="hanoi">11. Torre de Hanói — O(2ⁿ)</option>
+                        <option value="heapsort">12. Heapsort — O(n log n)</option>
+                        <option value="dijkstra">13. Dijkstra — O(V²)</option>
+                    </select>
+                </div>
+
+                <!-- Combo Box 2: Implementações Recursivas dos 13 -->
+                <div class="flex flex-col sm:flex-row sm:items-center gap-1.5">
+                    <label for="recursive-select" class="text-xs font-medium text-slate-400 flex items-center gap-1.5 whitespace-nowrap">
+                        <i data-lucide="layers" class="w-4 h-4 text-orange-400"></i> Versão Recursiva:
+                    </label>
+                    <select id="recursive-select" onchange="selectRecursivePreset(this.value)" class="bg-slate-800 border border-orange-500/40 text-orange-200 text-xs sm:text-sm rounded-lg focus:ring-2 focus:ring-orange-500 focus:outline-none p-2 w-full sm:w-72 font-medium cursor-pointer shadow-sm">
+                        <option value="">-- Selecione um Recursivo --</option>
+                        <option value="rec_vector">2R. Soma em Vetor (Recursivo) — O(n)</option>
+                        <option value="rec_matrix">3R. Matriz 2D (Recursivo) — O(n²)</option>
+                        <option value="rec_game">4R. Árvore de Decisão (Recursivo) — O(d)</option>
+                        <option value="rec_juros">5R. Juros Compostos (Recursivo) — O(n)</option>
+                        <option value="rec_funcoes">6R. Maior Elemento (Recursivo) — O(n)</option>
+                        <option value="rec_fibo">7R. Fibonacci Árvore (Recursivo) — O(2ⁿ)!</option>
+                        <option value="rec_busca">8R. Busca Binária (Recursivo) — O(log n)</option>
+                        <option value="rec_bubble">9R. Bubble Sort (Recursivo) — O(n²)</option>
+                        <option value="recursao">10R. Fatorial (Recursivo Nativo) — O(n)</option>
+                        <option value="hanoi">11R. Torre de Hanói (Recursivo Nativo) — O(2ⁿ)</option>
+                        <option value="heapsort">12R. Heapsort (Peneirar Recursivo) — O(n log n)</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5">
+        
+        <!-- Left Column: Controls & Code Panel (5 Cols) -->
+        <section class="lg:col-span-5 flex flex-col gap-4">
+            
+            <!-- Controls Bar Card -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-xl flex flex-col gap-3">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                    <span class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                        <i data-lucide="sliders" class="w-3.5 h-3.5"></i> Controles do Depurador
+                    </span>
+                    <span id="status-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-slate-400 border border-slate-700 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-slate-500"></span> Parado
+                    </span>
+                </div>
+
+                <!-- Play/Pause/Step Buttons -->
+                <div class="grid grid-cols-4 gap-2">
+                    <button id="btn-run" onclick="startExecution()" class="flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs sm:text-sm py-2.5 px-3 rounded-lg transition-all shadow-lg shadow-emerald-900/20 active:scale-95">
+                        <i data-lucide="play" class="w-4 h-4 fill-current"></i> Rodar
+                    </button>
+                    <button id="btn-pause" onclick="pauseExecution()" disabled class="flex items-center justify-center gap-1.5 bg-amber-600 hover:bg-amber-500 disabled:opacity-40 disabled:hover:bg-amber-600 text-white font-medium text-xs sm:text-sm py-2.5 px-3 rounded-lg transition-all active:scale-95">
+                        <i data-lucide="pause" class="w-4 h-4 fill-current"></i> Pausa
+                    </button>
+                    <button id="btn-step" onclick="stepExecution()" class="flex items-center justify-center gap-1.5 bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs sm:text-sm py-2.5 px-3 rounded-lg transition-all shadow-lg shadow-blue-900/20 active:scale-95">
+                        <i data-lucide="step-forward" class="w-4 h-4"></i> Passo
+                    </button>
+                    <button id="btn-reset" onclick="resetExecution()" class="flex items-center justify-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 font-medium text-xs sm:text-sm py-2.5 px-3 rounded-lg transition-all active:scale-95">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reset
+                    </button>
+                </div>
+
+                <!-- Speed Slider -->
+                <div class="flex items-center gap-3 pt-1">
+                    <span class="text-xs font-medium text-slate-400 flex items-center gap-1 whitespace-nowrap">
+                        <i data-lucide="gauge" class="w-3.5 h-3.5"></i> Velocidade:
+                    </span>
+                    <input type="range" id="speed-slider" min="150" max="2000" step="50" value="800" onchange="updateSpeed(this.value)" class="w-full accent-yellow-500 cursor-pointer h-1.5 bg-slate-700 rounded-lg">
+                    <span id="speed-label" class="text-xs font-mono font-bold text-yellow-400 min-w-[50px] text-right">0.8s</span>
+                </div>
+            </div>
+
+            <!-- Code Editor Container -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-xl flex-1 flex flex-col min-h-[380px]">
+                <div class="bg-slate-800/80 px-4 py-2.5 border-b border-slate-800 flex items-center justify-between">
+                    <span class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                        <i data-lucide="code" class="w-4 h-4 text-blue-400"></i> Editor Python (.py)
+                    </span>
+                    <div class="flex items-center gap-2">
+                        <span id="mode-badge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30">Iterativo</span>
+                        <span class="text-[11px] font-mono text-slate-400 bg-slate-950 px-2 py-0.5 rounded border border-slate-800">Linha: <strong id="current-line-num" class="text-yellow-400">0</strong></span>
+                    </div>
+                </div>
+                
+                <!-- Code Lines Display -->
+                <div id="code-container" class="p-3 font-code text-xs sm:text-sm overflow-y-auto flex-1 bg-slate-950 text-slate-300 leading-relaxed select-none">
+                    <!-- Dynamic code injected here -->
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Right Column: Asymptotic Complexity & Visualizer Panels (7 Cols) -->
+        <section class="lg:col-span-7 flex flex-col gap-5">
+
+            <!-- ASYMPTOTIC COMPLEXITY HERO CARD (Foco Principal) -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-xl flex flex-col gap-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+                    <div class="flex items-center gap-2">
+                        <div class="p-1.5 bg-yellow-500/10 border border-yellow-500/30 rounded-lg text-yellow-400">
+                            <i data-lucide="activity" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-xs font-bold text-slate-200 uppercase tracking-wider">Laboratório de Complexidade Assintótica (Big-O)</h2>
+                            <p id="algo-subtitle" class="text-[11px] text-slate-400">Crescimento de operações T(n) e uso de memória espacial S(n)</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="badge-time-bigo" class="text-xs font-mono font-extrabold px-3 py-1 rounded-full bg-yellow-500/20 text-yellow-300 border border-yellow-500/40 shadow-sm">
+                            Tempo: O(1)
+                        </span>
+                        <span id="badge-space-bigo" class="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/40">
+                            Espaço: O(1)
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Live Operation Counters & Metaphor -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 flex flex-col">
+                        <span class="text-[10px] font-semibold text-slate-400 uppercase">Tamanho Entrada (n)</span>
+                        <span id="metric-n" class="text-lg font-mono font-extrabold text-blue-400 mt-0.5">n = 1</span>
+                    </div>
+                    <div class="bg-slate-950 border border-yellow-500/30 rounded-xl p-2.5 flex flex-col">
+                        <span class="text-[10px] font-semibold text-yellow-400/90 uppercase">Operações Executadas</span>
+                        <span id="metric-ops" class="text-lg font-mono font-extrabold text-yellow-400 mt-0.5">0 ops</span>
+                    </div>
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 flex flex-col">
+                        <span class="text-[10px] font-semibold text-slate-400 uppercase">Fórmula T(n)</span>
+                        <span id="metric-formula" class="text-sm font-mono font-bold text-emerald-300 mt-1 truncate">T(n) = c</span>
+                    </div>
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 flex flex-col">
+                        <span class="text-[10px] font-semibold text-slate-400 uppercase">Velocidade Lúdica</span>
+                        <span id="metric-metaphor" class="text-xs font-bold text-slate-200 mt-1 flex items-center gap-1">⚡ Teletransporte</span>
+                    </div>
+                </div>
+
+                <!-- Ludic Asymptotic Growth Chart + Interactive N Simulator -->
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 flex flex-col gap-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-slate-300 flex items-center gap-1.5">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-yellow-400"></i> Corrida das Curvas Assintóticas: O(1) vs O(log n) vs O(n) vs O(n log n) vs O(n²) vs O(2ⁿ)
+                        </span>
+                        <div class="flex items-center gap-2 bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-800">
+                            <label for="n-sim-slider" class="text-[11px] font-mono text-slate-400 whitespace-nowrap">Simular <strong class="text-yellow-400">n</strong>:</label>
+                            <input type="range" id="n-sim-slider" min="2" max="20" step="1" value="8" oninput="updateSimulatedN(this.value)" class="w-24 sm:w-28 accent-yellow-500 cursor-pointer h-1.5 bg-slate-700 rounded-lg">
+                            <span id="n-sim-val" class="text-xs font-mono font-bold text-yellow-300 w-6 text-right">8</span>
+                        </div>
+                    </div>
+
+                    <!-- SVG Chart Container -->
+                    <div id="asymptotic-chart" class="w-full overflow-hidden"></div>
+
+                    <!-- Ludic Comparison Strip for the simulated N -->
+                    <div id="ludic-n-strip" class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 border-t border-slate-800/80 text-xs">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Memory & Visual State Panel -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-xl flex flex-col gap-4 flex-1">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                    <h2 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                        <i data-lucide="cpu" class="w-4 h-4 text-emerald-400"></i> Execução Passo a Passo &amp; Pilha / Estruturas
+                    </h2>
+                    <span id="step-op-badge" class="text-[11px] font-mono text-yellow-300 bg-yellow-500/10 border border-yellow-500/30 px-2 py-0.5 rounded">Aguardando início</span>
+                </div>
+
+                <!-- 1. Simple Variables Box -->
+                <div id="section-vars" class="flex flex-col gap-2">
+                    <h3 class="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
+                        <i data-lucide="box" class="w-3.5 h-3.5 text-blue-400"></i> Variáveis Atuais:
+                    </h3>
+                    <div id="vars-container" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        <!-- Dynamic Cards -->
+                    </div>
+                </div>
+
+                <!-- 2. Call Stack Box (Recursion - Highlighted when Recursive) -->
+                <div id="section-stack" class="flex flex-col gap-2 hidden border-t border-slate-800/80 pt-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 class="text-xs font-semibold text-orange-300 flex items-center gap-1.5">
+                            <i data-lucide="layers" class="w-3.5 h-3.5 text-orange-400"></i> Pilha de Recursão (Call Stack — Impacta Complexidade Espacial!):
+                        </h3>
+                        <span id="stack-action-desc" class="text-[11px] font-mono text-orange-300 bg-orange-950/60 px-2 py-0.5 rounded border border-orange-800/50">Aguardando...</span>
+                    </div>
+                    <div id="stack-container" class="bg-slate-950 rounded-xl border border-orange-500/20 p-3 shadow-inner flex flex-col gap-2 min-h-[140px] justify-end">
+                        <!-- Dynamic Frames -->
+                    </div>
+                </div>
+
+                <!-- 3. Vector Box (List) -->
+                <div id="section-vector" class="flex flex-col gap-2 hidden border-t border-slate-800/80 pt-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
+                            <i data-lucide="list" class="w-3.5 h-3.5 text-indigo-400"></i> Lista / Vetor Python (<code id="vector-title-code" class="text-indigo-300 font-mono text-xs">notas = [...]</code>):
+                        </h3>
+                        <span id="vector-action-desc" class="text-[11px] font-mono text-indigo-400 bg-indigo-950/60 px-2 py-0.5 rounded border border-indigo-800/50">Aguardando...</span>
+                    </div>
+                    <div id="vector-container" class="flex items-center justify-start gap-2 sm:gap-3 overflow-x-auto py-2 px-1">
+                        <!-- Dynamic Vector Boxes -->
+                    </div>
+                </div>
+
+                <!-- 4. Matrix Box (2D List) -->
+                <div id="section-matrix" class="flex flex-col gap-2 hidden border-t border-slate-800/80 pt-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
+                            <i data-lucide="grid" class="w-3.5 h-3.5 text-purple-400"></i> Matriz Python (n × n):
+                        </h3>
+                        <span id="matrix-action-desc" class="text-[11px] font-mono text-purple-400 bg-purple-950/60 px-2 py-0.5 rounded border border-purple-800/50">Aguardando...</span>
+                    </div>
+                    <div class="flex justify-center py-2">
+                        <div id="matrix-container" class="grid grid-cols-2 gap-2 bg-slate-950 p-3 rounded-xl border border-slate-800 shadow-inner">
+                            <!-- Dynamic Matrix Cells -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. Game Interactive Stage Box -->
+                <div id="section-game" class="flex flex-col gap-3 hidden border-t border-slate-800/80 pt-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
+                            <i data-lucide="gamepad-2" class="w-3.5 h-3.5 text-yellow-400"></i> Árvore de Decisão (Fluxo Condicional):
+                        </h3>
+                        <span id="game-state-badge" class="text-[11px] font-mono text-yellow-400 bg-yellow-950/60 px-2.5 py-0.5 rounded-full border border-yellow-800/50 font-bold">Início da Aventura</span>
+                    </div>
+                    <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 flex flex-col items-center justify-center gap-3 text-center">
+                        <div id="game-story-icon" class="p-3 bg-yellow-500/10 border border-yellow-500/30 rounded-2xl text-yellow-400">
+                            <i data-lucide="compass" class="w-8 h-8"></i>
+                        </div>
+                        <p id="game-story-text" class="text-sm text-slate-200 font-medium max-w-md">
+                            O herói está na encruzilhada. Escolha o caminho para testar as estruturas condicionais.
+                        </p>
+                        <div id="game-choices-container" class="flex flex-wrap gap-2 justify-center pt-2"></div>
+                    </div>
+                </div>
+
+                <!-- 6. Hanoi Towers -->
+                <div id="section-hanoi" class="flex flex-col gap-2 hidden border-t border-slate-800/80 pt-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 class="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
+                            <i data-lucide="castle" class="w-3.5 h-3.5 text-sky-400"></i> Torre de Hanói (2ⁿ − 1 movimentos)
+                        </h3>
+                        <span id="hanoi-action-desc" class="text-[11px] font-mono text-sky-400 bg-sky-950/60 px-2 py-0.5 rounded border border-sky-800/50">Aguardando...</span>
+                    </div>
+                    <div id="hanoi-container" class="bg-slate-950 rounded-xl border border-slate-800 p-3 shadow-inner flex items-end gap-3"></div>
+                </div>
+
+                <!-- 7. Heap Tree -->
+                <div id="section-tree" class="flex flex-col gap-2 hidden border-t border-slate-800/80 pt-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 class="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
+                            <i data-lucide="git-fork" class="w-3.5 h-3.5 text-lime-400"></i> Árvore Binária (Altura log₂ n)
+                        </h3>
+                        <span id="tree-action-desc" class="text-[11px] font-mono text-lime-400 bg-lime-950/60 px-2 py-0.5 rounded border border-lime-800/50">Aguardando...</span>
+                    </div>
+                    <div class="bg-slate-950 rounded-xl border border-slate-800 p-3 shadow-inner">
+                        <div id="tree-chart"></div>
+                    </div>
+                </div>
+
+                <!-- 8. Graph -->
+                <div id="section-graph" class="flex flex-col gap-2 hidden border-t border-slate-800/80 pt-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 class="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
+                            <i data-lucide="network" class="w-3.5 h-3.5 text-fuchsia-400"></i> <span id="graph-title">Grafo</span>
+                        </h3>
+                        <span id="graph-action-desc" class="text-[11px] font-mono text-fuchsia-400 bg-fuchsia-950/60 px-2 py-0.5 rounded border border-fuchsia-800/50">Aguardando...</span>
+                    </div>
+                    <div class="bg-slate-950 rounded-xl border border-slate-800 p-3 shadow-inner">
+                        <div id="graph-chart"></div>
+                    </div>
+                </div>
+
+                <!-- 9. Bar Chart Box -->
+                <div id="section-bar" class="flex flex-col gap-2 hidden border-t border-slate-800/80 pt-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 class="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
+                            <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 text-emerald-400"></i> <span id="bar-title">Gráfico de Barras</span>
+                        </h3>
+                        <span id="bar-action-desc" class="text-[11px] font-mono text-emerald-400 bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-800/50">Aguardando...</span>
+                    </div>
+                    <div class="bg-slate-950 rounded-xl border border-slate-800 p-3 shadow-inner">
+                        <div id="bar-chart"></div>
+                        <div id="bar-legend" class="flex flex-wrap gap-x-4 gap-y-1 mt-3 pt-2 border-t border-slate-800/80 text-[10px] text-slate-400"></div>
+                    </div>
+                </div>
+
+                <!-- 10. Line Chart Box -->
+                <div id="section-line" class="flex flex-col gap-2 hidden border-t border-slate-800/80 pt-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 class="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
+                            <i data-lucide="trending-up" class="w-3.5 h-3.5 text-amber-400"></i> <span id="line-title">Gráfico de Linha</span>
+                        </h3>
+                        <span id="line-action-desc" class="text-[11px] font-mono text-amber-400 bg-amber-950/60 px-2 py-0.5 rounded border border-amber-800/50">Aguardando...</span>
+                    </div>
+                    <div class="bg-slate-950 rounded-xl border border-slate-800 p-3 shadow-inner">
+                        <div id="line-chart"></div>
+                    </div>
+                </div>
+
+                <!-- Pedagogy Tip Box -->
+                <div class="mt-auto bg-slate-950/70 border border-yellow-500/20 rounded-xl p-3.5 flex items-start gap-3">
+                    <div class="p-2 bg-yellow-500/10 rounded-lg text-yellow-400 shrink-0">
+                        <i data-lucide="lightbulb" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h4 class="text-xs font-bold text-yellow-300 uppercase tracking-wide">Análise Assintótica do Professor</h4>
+                        <p id="tip-text" class="text-xs text-slate-300 mt-0.5 leading-relaxed">
+                            Observe como o número de operações cresce em função do tamanho da entrada n.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Terminal / Console Output -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-xl flex flex-col h-36">
+                <div class="bg-slate-800/80 px-4 py-2 border-b border-slate-800 flex items-center justify-between">
+                    <span class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                        <i data-lucide="terminal" class="w-4 h-4 text-emerald-400"></i> Terminal de Saída (print)
+                    </span>
+                    <button onclick="clearConsole()" class="text-[11px] text-slate-400 hover:text-slate-200 transition-colors">Limpar</button>
+                </div>
+                <div id="console-output" class="p-3 font-code text-xs sm:text-sm text-emerald-400 bg-slate-950 flex-1 overflow-y-auto space-y-1">
+                    <div class="text-slate-600 italic">&gt;&gt;&gt; # O console Python aguarda a execução...</div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900 border-t border-slate-800 py-3 text-center text-xs text-slate-500">
+        <p>Ambiente Lúdico de Complexidade Assintótica (Big-O) &amp; Recursão | PythonVis</p>
+        <p class="mt-1">Prof. Strauss</p>
+    </footer>
+
+    <!-- Logic Script -->
+    <script>
+        // Definição das classes de complexidade para o gráfico lúdico
+        const BIG_O_CLASSES = [
+            { id: 'O(1)',       label: 'O(1) Constante',       color: '#10b981', emoji: '⚡', fn: n => 1,                        desc: 'Instantâneo! Não importa o tamanho de n.' },
+            { id: 'O(log n)',   label: 'O(log n) Logarítmica', color: '#38bdf8', emoji: '✂️', fn: n => Math.max(1, Math.log2(n)), desc: 'Corta o problema pela metade a cada passo.' },
+            { id: 'O(n)',       label: 'O(n) Linear',          color: '#eab308', emoji: '🚶', fn: n => n,                        desc: 'Proporcional: dobrou n, dobrou o trabalho.' },
+            { id: 'O(n log n)', label: 'O(n log n) Linearítmica', color: '#a855f7', emoji: '🌲', fn: n => n * Math.max(1, Math.log2(n)), desc: 'Ordenação eficiente: divide e conquista.' },
+            { id: 'O(n²)',      label: 'O(n²) Quadrática',     color: '#f97316', emoji: '🐢', fn: n => n * n,                    desc: 'Laços aninhados: cresce rápido demais!' },
+            { id: 'O(2ⁿ)',      label: 'O(2ⁿ) Exponencial',    color: '#ef4444', emoji: '💥', fn: n => Math.pow(2, Math.min(n, 14)), desc: 'Explosão combinatória! Dobra a cada +1 em n.' }
+        ];
+
+        const PRESETS = {
+            // ================= 1. VARIÁVEIS E TROCA =================
+            vars: {
+                title: "1. Variáveis e Troca Simples",
+                isRecursive: false,
+                complexity: {
+                    time: "O(1)",
+                    space: "O(1)",
+                    curveId: "O(1)",
+                    nLabel: "n = 1 (fixo)",
+                    defaultN: 8,
+                    formula: "T(n) = 3 atribuições",
+                    metaphor: "⚡ Teletransporte",
+                    tip: "Tempo Constante O(1): não importa se os números valem 15 ou 15 bilhões, a troca sempre executa exatamente 3 atribuições e usa 1 variável auxiliar (Espaço O(1)). Não há versão recursiva natural para troca atômica sem laço."
+                },
+                code: [
+                    "# Complexidade Tempo: O(1) | Espaço: O(1)",
+                    "a = 15",
+                    "b = 30",
+                    "print(f'Antes: a = {a}, b = {b}')",
+                    "",
+                    "# 3 operações constantes (independente de n)",
+                    "temp = a   # op 1",
+                    "a = b      # op 2",
+                    "b = temp   # op 3",
+                    "print(f'Depois: a = {a}, b = {b}')"
+                ],
+                initialVars: { a: 0, b: 0, temp: "None" },
+                steps: [
+                    { line: 2, ops: 1, opNote: "+1 atribuição (a=15)", vars: { a: 15 }, highlightVar: 'a' },
+                    { line: 3, ops: 2, opNote: "+1 atribuição (b=30)", vars: { b: 30 }, highlightVar: 'b' },
+                    { line: 4, ops: 2, opNote: "Saída no console", log: "Antes: a = 15, b = 30\n" },
+                    { line: 7, ops: 3, opNote: "+1 op: temp = a", vars: { temp: 15 }, highlightVar: 'temp' },
+                    { line: 8, ops: 4, opNote: "+1 op: a = b", vars: { a: 30 }, highlightVar: 'a' },
+                    { line: 9, ops: 5, opNote: "+1 op: b = temp", vars: { b: 15 }, highlightVar: 'b' },
+                    { line: 10, ops: 5, opNote: "Concluído em O(1)!", log: "Depois: a = 30, b = 15\n" }
+                ]
+            },
+
+            // ================= 2. VETOR SOMA (ITERATIVO & RECURSIVO) =================
+            vector: {
+                title: "2. Vetor (Lista) e Laço For (Soma)",
+                isRecursive: false,
+                complexity: {
+                    time: "O(n)",
+                    space: "O(1)",
+                    curveId: "O(n)",
+                    nLabel: "n = 4 itens",
+                    defaultN: 4,
+                    formula: "T(n) = n somas",
+                    metaphor: "🚶 Caminhada Linear",
+                    tip: "Tempo Linear O(n) e Espaço O(1): percorremos cada um dos n elementos uma única vez usando apenas duas variáveis extras ('soma' e 'i'), sem criar pilha de chamadas!"
+                },
+                code: [
+                    "# Complexidade Tempo: O(n) | Espaço: O(1)",
+                    "notas = [7.5, 8.0, 6.0, 9.5]  # n = 4",
+                    "soma = 0.0",
+                    "",
+                    "for i in range(4):            # repete n vezes",
+                    "    soma = soma + notas[i]    # +1 operação por item",
+                    "",
+                    "media = soma / 4",
+                    "print(f'Média = {media}')"
+                ],
+                initialVars: { soma: 0.0, i: 0, media: 0.0 },
+                hasVector: true,
+                vectorData: [7.5, 8.0, 6.0, 9.5],
+                steps: [
+                    { line: 2, ops: 0, opNote: "Vetor de tamanho n=4", vector: [7.5, 8.0, 6.0, 9.5] },
+                    { line: 3, ops: 1, opNote: "Inicializa acumulador", vars: { soma: 0.0 }, highlightVar: 'soma' },
+                    { line: 5, ops: 2, opNote: "Iteração 1/4 (i=0)", vars: { i: 0 }, activeIndex: 0, vectorDesc: "Passo 1 de n=4" },
+                    { line: 6, ops: 3, opNote: "+1 soma: 0.0 + 7.5", vars: { soma: 7.5 }, activeIndex: 0, highlightVar: 'soma', vectorDesc: "soma = 7.5" },
+                    { line: 5, ops: 4, opNote: "Iteração 2/4 (i=1)", vars: { i: 1 }, activeIndex: 1, vectorDesc: "Passo 2 de n=4" },
+                    { line: 6, ops: 5, opNote: "+1 soma: 7.5 + 8.0", vars: { soma: 15.5 }, activeIndex: 1, highlightVar: 'soma', vectorDesc: "soma = 15.5" },
+                    { line: 5, ops: 6, opNote: "Iteração 3/4 (i=2)", vars: { i: 2 }, activeIndex: 2, vectorDesc: "Passo 3 de n=4" },
+                    { line: 6, ops: 7, opNote: "+1 soma: 15.5 + 6.0", vars: { soma: 21.5 }, activeIndex: 2, highlightVar: 'soma', vectorDesc: "soma = 21.5" },
+                    { line: 5, ops: 8, opNote: "Iteração 4/4 (i=3)", vars: { i: 3 }, activeIndex: 3, vectorDesc: "Passo 4 de n=4" },
+                    { line: 6, ops: 9, opNote: "+1 soma: 21.5 + 9.5", vars: { soma: 31.0 }, activeIndex: 3, highlightVar: 'soma', vectorDesc: "soma = 31.0" },
+                    { line: 8, ops: 10, opNote: "Divisão final O(1)", vars: { media: 7.75 }, highlightVar: 'media', activeIndex: -1 },
+                    { line: 9, ops: 10, opNote: "Total: O(n) tempo, O(1) espaço", log: "Média = 7.75\n" }
+                ]
+            },
+            rec_vector: {
+                title: "2R. Soma em Vetor (Versão Recursiva)",
+                isRecursive: true,
+                complexity: {
+                    time: "O(n)",
+                    space: "O(n) Pilha!",
+                    curveId: "O(n)",
+                    nLabel: "n = 4 itens",
+                    defaultN: 4,
+                    formula: "T(n) = T(n-1) + 1",
+                    metaphor: "🚶+📦 Linear com Pilha",
+                    tip: "Mesmo Tempo O(n), mas Espaço sobe para O(n)! Ao contrário do laço 'for' que usa Espaço O(1), a recursão empilha n quadros na memória até atingir o caso base (i == 4)."
+                },
+                code: [
+                    "# Recursivo: Tempo O(n) | Espaço O(n) na Pilha!",
+                    "def somar_rec(notas, i):",
+                    "    if i == len(notas):          # Caso base",
+                    "        return 0.0",
+                    "    return notas[i] + somar_rec(notas, i + 1)",
+                    "",
+                    "notas = [7.5, 8.0, 6.0, 9.5]",
+                    "soma = somar_rec(notas, 0)",
+                    "print(f'Soma = {soma}')"
+                ],
+                initialVars: { i: "—", soma: "—" },
+                hasVector: true,
+                vectorData: [7.5, 8.0, 6.0, 9.5],
+                hasStack: true,
+                steps: [
+                    { line: 7, ops: 0, opNote: "Vetor n=4", vector: [7.5, 8.0, 6.0, 9.5], stack: [], stackDesc: "Pilha vazia" },
+                    { line: 8, ops: 1, opNote: "Chamada 1: i=0", vars: { i: 0 }, activeIndex: 0, stack: [{ name: "somar_rec(0)", state: "active", note: "7.5 + somar_rec(1)" }], stackDesc: "1 quadro na pilha" },
+                    { line: 5, ops: 2, opNote: "Chamada 2: i=1", vars: { i: 1 }, activeIndex: 1, stack: [{ name: "somar_rec(0)", state: "wait", note: "aguarda i=1" }, { name: "somar_rec(1)", state: "active", note: "8.0 + somar_rec(2)" }], stackDesc: "2 quadros na pilha" },
+                    { line: 5, ops: 3, opNote: "Chamada 3: i=2", vars: { i: 2 }, activeIndex: 2, stack: [{ name: "somar_rec(0)", state: "wait", note: "aguarda i=1" }, { name: "somar_rec(1)", state: "wait", note: "aguarda i=2" }, { name: "somar_rec(2)", state: "active", note: "6.0 + somar_rec(3)" }], stackDesc: "3 quadros na pilha" },
+                    { line: 5, ops: 4, opNote: "Chamada 4: i=3", vars: { i: 3 }, activeIndex: 3, stack: [{ name: "somar_rec(0)", state: "wait", note: "aguarda" }, { name: "somar_rec(1)", state: "wait", note: "aguarda" }, { name: "somar_rec(2)", state: "wait", note: "aguarda i=3" }, { name: "somar_rec(3)", state: "active", note: "9.5 + somar_rec(4)" }], stackDesc: "4 quadros na pilha" },
+                    { line: 4, ops: 5, opNote: "Caso base i=4 -> 0", vars: { i: 4 }, activeIndex: -1, stack: [{ name: "somar_rec(0)", state: "wait", note: "aguarda" }, { name: "somar_rec(1)", state: "wait", note: "aguarda" }, { name: "somar_rec(2)", state: "wait", note: "aguarda" }, { name: "somar_rec(3)", state: "wait", note: "aguarda i=4" }, { name: "somar_rec(4)", state: "ret", note: "return 0.0 (pico O(n)!)" }], stackDesc: "Pico de memória: n+1 quadros" },
+                    { line: 5, ops: 6, opNote: "Desempilha i=3 -> 9.5", stack: [{ name: "somar_rec(0)", state: "wait", note: "aguarda" }, { name: "somar_rec(1)", state: "wait", note: "aguarda" }, { name: "somar_rec(2)", state: "wait", note: "aguarda" }, { name: "somar_rec(3)", state: "ret", note: "return 9.5 + 0 = 9.5" }], stackDesc: "Retornando 9.5" },
+                    { line: 5, ops: 7, opNote: "Desempilha i=2 -> 15.5", stack: [{ name: "somar_rec(0)", state: "wait", note: "aguarda" }, { name: "somar_rec(1)", state: "wait", note: "aguarda" }, { name: "somar_rec(2)", state: "ret", note: "return 6.0 + 9.5 = 15.5" }], stackDesc: "Retornando 15.5" },
+                    { line: 5, ops: 8, opNote: "Desempilha i=1 -> 23.5", stack: [{ name: "somar_rec(0)", state: "wait", note: "aguarda" }, { name: "somar_rec(1)", state: "ret", note: "return 8.0 + 15.5 = 23.5" }], stackDesc: "Retornando 23.5" },
+                    { line: 5, ops: 9, opNote: "Desempilha i=0 -> 31.0", stack: [{ name: "somar_rec(0)", state: "ret", note: "return 7.5 + 23.5 = 31.0" }], stackDesc: "Retornando 31.0" },
+                    { line: 9, ops: 9, opNote: "Concluído!", vars: { soma: 31.0, i: "—" }, highlightVar: 'soma', stack: [], stackDesc: "Pilha liberada", log: "Soma = 31.0\n" }
+                ]
+            },
+
+            // ================= 3. MATRIZ 2D (ITERATIVO & RECURSIVO) =================
+            matrix: {
+                title: "3. Matriz (Tabela 2D de Notas)",
+                isRecursive: false,
+                complexity: {
+                    time: "O(n²)",
+                    space: "O(1)",
+                    curveId: "O(n²)",
+                    nLabel: "n = 2 (2×2 = 4)",
+                    defaultN: 6,
+                    formula: "T(n) = n × n = n²",
+                    metaphor: "🐢 Grade Quadrática",
+                    tip: "Complexidade Quadrática O(n²): dois laços 'for' aninhados percorrendo uma matriz n × n. Se n dobrar (ex: 10×10 para 20×20), o número de células quadruplica (de 100 para 400)!"
+                },
+                code: [
+                    "# Matriz n x n -> Tempo: O(n²) | Espaço: O(1)",
+                    "matriz = [[8.0, 9.0], [6.5, 7.5]]",
+                    "soma = 0.0",
+                    "",
+                    "for i in range(2):          # n linhas",
+                    "    for j in range(2):      # n colunas",
+                    "        soma += matriz[i][j] # n² acessos!",
+                    "",
+                    "print(f'Soma matriz = {soma}')"
+                ],
+                initialVars: { i: 0, j: 0, soma: 0.0 },
+                hasMatrix: true,
+                steps: (function() {
+                    let st = [];
+                    let grid = [[8.0, 9.0], [6.5, 7.5]];
+                    let soma = 0, ops = 0;
+                    st.push({ line: 2, ops: 0, opNote: "Matriz 2x2 (n²=4 células)", vars: { i: 0, j: 0, soma: 0 } });
+                    for(let r = 0; r < 2; r++) {
+                        ops++;
+                        st.push({ line: 5, ops, opNote: `Linha i=${r}`, vars: { i: r } });
+                        for(let c = 0; c < 2; c++) {
+                            ops++;
+                            soma += grid[r][c];
+                            st.push({ line: 7, ops, opNote: `Célula [${r}][${c}] (${ops - r - 1}/n²)`, vars: { j: c, soma }, highlightVar: 'soma', activeCell: [r, c], matrixData: grid, matrixDesc: `Acesso ${r*2+c+1} de n²=4` });
+                        }
+                    }
+                    st.push({ line: 9, ops, opNote: "Fim O(n²)", log: `Soma matriz = ${soma}\n`, activeCell: null });
+                    return st;
+                })()
+            },
+            rec_matrix: {
+                title: "3R. Matriz 2D (Recursivo)",
+                isRecursive: true,
+                complexity: {
+                    time: "O(n²)",
+                    space: "O(n²) Pilha!",
+                    curveId: "O(n²)",
+                    nLabel: "n = 2 (n² = 4)",
+                    defaultN: 6,
+                    formula: "T(n) = T(n² - 1) + 1",
+                    metaphor: "🐢+📦 Pilha Quadrática",
+                    tip: "Cuidado com recursão linear em matrizes! Percorrer todas as n² células recursivamente exige profundidade de pilha proporcional a n², podendo causar RecursionError em matrizes grandes."
+                },
+                code: [
+                    "# Matriz Recursiva -> Tempo O(n²) | Pilha O(n²)",
+                    "def somar_mat(m, r, c):",
+                    "    if r == 2: return 0.0",
+                    "    if c == 2: return somar_mat(m, r + 1, 0)",
+                    "    return m[r][c] + somar_mat(m, r, c + 1)",
+                    "",
+                    "matriz = [[8.0, 9.0], [6.5, 7.5]]",
+                    "total = somar_mat(matriz, 0, 0)"
+                ],
+                initialVars: { r: 0, c: 0, total: "—" },
+                hasMatrix: true,
+                hasStack: true,
+                steps: [
+                    { line: 7, ops: 0, opNote: "Matriz 2x2", stack: [], stackDesc: "Pilha vazia" },
+                    { line: 8, ops: 1, opNote: "Chamada (0,0)", vars: { r: 0, c: 0 }, activeCell: [0, 0], stack: [{ name: "somar_mat(0,0)", state: "active", note: "8.0 + (0,1)" }], stackDesc: "Profundidade 1" },
+                    { line: 5, ops: 2, opNote: "Chamada (0,1)", vars: { r: 0, c: 1 }, activeCell: [0, 1], stack: [{ name: "somar_mat(0,0)", state: "wait", note: "aguarda" }, { name: "somar_mat(0,1)", state: "active", note: "9.0 + (0,2)" }], stackDesc: "Profundidade 2" },
+                    { line: 4, ops: 3, opNote: "Fim linha 0 -> (1,0)", vars: { r: 1, c: 0 }, activeCell: [1, 0], stack: [{ name: "somar_mat(0,0)", state: "wait", note: "aguarda" }, { name: "somar_mat(0,1)", state: "wait", note: "aguarda" }, { name: "somar_mat(1,0)", state: "active", note: "6.5 + (1,1)" }], stackDesc: "Profundidade 3" },
+                    { line: 5, ops: 4, opNote: "Chamada (1,1)", vars: { r: 1, c: 1 }, activeCell: [1, 1], stack: [{ name: "somar_mat(0,0)", state: "wait", note: "aguarda" }, { name: "somar_mat(0,1)", state: "wait", note: "aguarda" }, { name: "somar_mat(1,0)", state: "wait", note: "aguarda" }, { name: "somar_mat(1,1)", state: "active", note: "7.5 + (1,2)" }], stackDesc: "Profundidade 4 (n²)" },
+                    { line: 3, ops: 5, opNote: "Caso base r==2 -> 0", vars: { r: 2, c: 0 }, activeCell: null, stack: [{ name: "somar_mat(0,0)", state: "wait", note: "aguarda" }, { name: "somar_mat(0,1)", state: "wait", note: "aguarda" }, { name: "somar_mat(1,0)", state: "wait", note: "aguarda" }, { name: "somar_mat(1,1)", state: "ret", note: "7.5 + 0 = 7.5" }], stackDesc: "Desempilhando..." },
+                    { line: 8, ops: 6, opNote: "Total = 31.0", vars: { total: 31.0, r: "—", c: "—" }, highlightVar: 'total', stack: [], stackDesc: "Pilha vazia", log: "Total recursivo = 31.0\n" }
+                ]
+            },
+
+            // ================= 4. JOGO INTERATIVO / ÁRVORE DE DECISÃO =================
+            game: {
+                title: "4. Jogo Interativo: Decisões Condicionais",
+                isRecursive: false,
+                complexity: {
+                    time: "O(1) / O(d)",
+                    space: "O(1)",
+                    curveId: "O(1)",
+                    nLabel: "d = 2 decisões",
+                    defaultN: 8,
+                    formula: "T(d) = d comparações",
+                    metaphor: "⚡ Desvio Direto",
+                    tip: "Estruturas condicionais (if/elif/else) executam apenas UM ramo por nível de decisão! Para uma árvore de decisões de profundidade fixa d=2, o custo é O(1) constante."
+                },
+                code: [
+                    "# Fluxo Condicional: Tempo O(1) por decisão",
+                    "escolha1 = 'esquerda'",
+                    "if escolha1 == 'esquerda':     # 1ª comparação",
+                    "    acao = 'atacar'",
+                    "    if acao == 'atacar':       # 2ª comparação",
+                    "        print('Tesouro conquistado!')",
+                    "    elif acao == 'driblar':",
+                    "        print('Fuga com estilo!')",
+                    "else:",
+                    "    print('Caminho seguro!')"
+                ],
+                initialVars: { escolha1: "None", acao: "None" },
+                hasGame: true,
+                steps: [
+                    { line: 2, ops: 1, opNote: "Atribui escolha1", vars: { escolha1: 'esquerda' }, highlightVar: 'escolha1' },
+                    { line: 3, ops: 2, opNote: "Avalia 1º if (True)" },
+                    { line: 4, ops: 3, opNote: "Atribui acao", vars: { acao: 'atacar' }, highlightVar: 'acao' },
+                    { line: 5, ops: 4, opNote: "Avalia 2º if (True)" },
+                    { line: 6, ops: 4, opNote: "Ramo elif/else ignorado!", log: "Tesouro conquistado!\n" }
+                ]
+            },
+            rec_game: {
+                title: "4R. Jogo Interativo (Navegação Recursiva)",
+                isRecursive: true,
+                complexity: {
+                    time: "O(d)",
+                    space: "O(d) Pilha",
+                    curveId: "O(log n)",
+                    nLabel: "d = 2 níveis",
+                    defaultN: 8,
+                    formula: "T(d) = T(d - 1) + 1",
+                    metaphor: "✂️ Descida na Árvore",
+                    tip: "Em jogos baseados em estados (máquinas de estados ou árvores de decisão de profundidade d), cada sala chama recursivamente a próxima sala até atingir um estado terminal (vitória ou derrota)."
+                },
+                code: [
+                    "# Navegação em Árvore de Estados (Recursiva)",
+                    "def explorar(sala):",
+                    "    if sala == 'tesouro':",
+                    "        return 'Vitória!'",
+                    "    if sala == 'inicio':",
+                    "        return explorar('monstro')",
+                    "    if sala == 'monstro':",
+                    "        return explorar('tesouro')",
+                    "",
+                    "print(explorar('inicio'))"
+                ],
+                initialVars: { sala: "—" },
+                hasGame: true,
+                hasStack: true,
+                steps: [
+                    { line: 10, ops: 1, opNote: "Entra em 'inicio'", vars: { sala: "'inicio'" }, stack: [{ name: "explorar('inicio')", state: "active", note: "sala inicial" }], stackDesc: "Nível 1 da árvore" },
+                    { line: 6, ops: 2, opNote: "Avança para 'monstro'", vars: { sala: "'monstro'" }, stack: [{ name: "explorar('inicio')", state: "wait", note: "aguarda" }, { name: "explorar('monstro')", state: "active", note: "enfrentando monstro" }], stackDesc: "Nível 2 da árvore" },
+                    { line: 8, ops: 3, opNote: "Chega ao 'tesouro'", vars: { sala: "'tesouro'" }, stack: [{ name: "explorar('inicio')", state: "wait", note: "aguarda" }, { name: "explorar('monstro')", state: "wait", note: "aguarda" }, { name: "explorar('tesouro')", state: "ret", note: "return 'Vitória!'" }], stackDesc: "Folha da árvore (O(d))" },
+                    { line: 10, ops: 3, opNote: "Retorno concluído", vars: { sala: "—" }, stack: [], stackDesc: "Pilha vazia", log: "Vitória!\n" }
+                ]
+            },
+
+            // ================= 5. JUROS COMPOSTOS (WHILE & RECURSIVO) =================
+            juros: {
+                title: "5. Laço While: Poupança com Juros",
+                isRecursive: false,
+                complexity: {
+                    time: "O(n)",
+                    space: "O(1)",
+                    curveId: "O(n)",
+                    nLabel: "n = 6 meses",
+                    defaultN: 6,
+                    formula: "T(n) = n iterações",
+                    metaphor: "🚶 Passo a Passo no Tempo",
+                    tip: "Simulação mês a mês com laço 'while': o tempo de execução é O(n) proporcional aos n meses. Curiosidade: se usássemos exponenciação rápida S*(1+i)ⁿ, o tempo cairia para O(log n)!"
+                },
+                code: [
+                    "# Juros Compostos Iterativo: Tempo O(n) | Espaço O(1)",
+                    "saldo = 1000.0",
+                    "mes = 0",
+                    "while mes < 6:              # n = 6 passos",
+                    "    saldo = saldo * 1.10",
+                    "    mes += 1",
+                    "print(f'Saldo final: R$ {saldo:.2f}')"
+                ],
+                initialVars: { saldo: 0.0, mes: 0 },
+                hasLine: true,
+                lineInit: {
+                    title: "Crescimento do Saldo (R$) vs Operações T(n)",
+                    xLabel: "Mês (n)", yLabel: "Saldo (R$)",
+                    xMin: 0, xMax: 6, xStep: 1,
+                    yMin: 900, yMax: 1850, yTicks: [1000, 1200, 1400, 1600, 1800],
+                    color: "#eab308", color2: "#38bdf8",
+                    tickFmt: v => v, pointFmt: v => v.toFixed(0)
+                },
+                steps: (function() {
+                    const r2 = v => Math.round(v * 100) / 100;
+                    let st = [], saldo = 1000, mes = 0, ops = 0;
+                    st.push({ line: 2, ops: 1, opNote: "saldo = 1000", vars: { saldo: 1000, mes: 0 }, linePoint: { x: 0, y: 1000 }, lineDesc: "Mês 0: R$ 1000" });
+                    while (mes < 6) {
+                        saldo = saldo * 1.1;
+                        mes++;
+                        ops++;
+                        st.push({ line: 5, ops, opNote: `Mês ${mes}: +1 multiplicação`, vars: { saldo: r2(saldo), mes }, highlightVar: 'saldo', linePoint: { x: mes, y: saldo }, lineDesc: `Mês ${mes}: R$ ${saldo.toFixed(2)}` });
+                    }
+                    st.push({ line: 7, ops, opNote: "Concluído em O(n)", log: `Saldo final: R$ ${saldo.toFixed(2)}\n` });
+                    return st;
+                })()
+            },
+            rec_juros: {
+                title: "5R. Poupança com Juros (Recursivo)",
+                isRecursive: true,
+                complexity: {
+                    time: "O(n)",
+                    space: "O(n) Pilha!",
+                    curveId: "O(n)",
+                    nLabel: "n = 6 meses",
+                    defaultN: 6,
+                    formula: "J(n) = 1.10 × J(n - 1)",
+                    metaphor: "🚶+📦 Recorrência Linear",
+                    tip: "Relação de recorrência clássica: J(n) = 1.10 × J(n-1) com J(0) = 1000. Gera n+1 quadros na pilha (Espaço O(n))."
+                },
+                code: [
+                    "# Juros Recursivo: J(n) = 1.10 * J(n-1)",
+                    "def juros_rec(mes):",
+                    "    if mes == 0:",
+                    "        return 1000.0",
+                    "    return 1.10 * juros_rec(mes - 1)",
+                    "",
+                    "final = juros_rec(6)"
+                ],
+                initialVars: { mes: "—", final: "—" },
+                hasStack: true,
+                steps: (function() {
+                    let st = [], ops = 0;
+                    for (let m = 6; m >= 0; m--) {
+                        ops++;
+                        const frames = [];
+                        for (let k = 6; k >= m; k--) {
+                            frames.push({
+                                name: `juros_rec(${k})`,
+                                state: k === m ? (m === 0 ? 'ret' : 'active') : 'wait',
+                                note: k === m ? (m === 0 ? 'return 1000.0' : `1.10 × juros_rec(${k-1})`) : 'aguardando...'
+                            });
+                        }
+                        st.push({ line: m === 0 ? 4 : 5, ops, opNote: `Empilha mes=${m}`, vars: { mes: m }, stack: frames, stackDesc: `${frames.length} quadros na pilha` });
+                    }
+                    let val = 1000;
+                    for (let m = 1; m <= 6; m++) {
+                        val = Math.round(val * 1.1 * 100) / 100;
+                        ops++;
+                        const frames = [];
+                        for (let k = 6; k >= m; k--) {
+                            frames.push({
+                                name: `juros_rec(${k})`,
+                                state: k === m ? 'ret' : 'wait',
+                                note: k === m ? `return R$ ${val.toFixed(2)}` : 'aguardando...'
+                            });
+                        }
+                        st.push({ line: 5, ops, opNote: `Desempilha mes=${m}`, vars: { mes: m }, stack: frames, stackDesc: `Retorno: R$ ${val.toFixed(2)}` });
+                    }
+                    st.push({ line: 7, ops, opNote: "Concluído!", vars: { final: val.toFixed(2), mes: "—" }, highlightVar: 'final', stack: [], stackDesc: "Pilha vazia", log: `Saldo recursivo: R$ ${val.toFixed(2)}\n` });
+                    return st;
+                })()
+            },
+
+            // ================= 6. MAIOR ELEMENTO (ITERATIVO & RECURSIVO) =================
+            funcoes: {
+                title: "6. Funções: Maior Nota e Média",
+                isRecursive: false,
+                complexity: {
+                    time: "O(n)",
+                    space: "O(1)",
+                    curveId: "O(n)",
+                    nLabel: "n = 5 notas",
+                    defaultN: 5,
+                    formula: "T(n) = n - 1 comparações",
+                    metaphor: "🚶 Varredura Única",
+                    tip: "Encontrar o maior elemento em uma lista não ordenada exige olhar TODOS os n itens ao menos uma vez — por isso o limite inferior teórico é Ω(n), e nosso algoritmo é ótimo em O(n)!"
+                },
+                code: [
+                    "# Busca do Máximo: Tempo O(n) | Espaço O(1)",
+                    "def maior(lista):",
+                    "    m = lista[0]",
+                    "    for n in lista:       # n iterações",
+                    "        if n > m: m = n   # 1 comparação por item",
+                    "    return m",
+                    "",
+                    "notas = [6.5, 9.0, 4.5, 8.0, 7.0]",
+                    "topo = maior(notas)"
+                ],
+                initialVars: { topo: "—", m: "—", n: "—" },
+                hasBar: true,
+                barInit: {
+                    title: "Comparações Lineares O(n) nas Notas",
+                    labels: ["Ana", "Bia", "Caio", "Duda", "Edu"],
+                    values: [6.5, 9.0, 4.5, 8.0, 7.0],
+                    yMax: 10, ticks: [0, 5, 10], decimals: 1,
+                    legend: [{ k: 'base', t: 'nota' }, { k: 'active', t: 'comparando (n)' }, { k: 'max', t: 'maior atual (m)' }]
+                },
+                steps: (function() {
+                    const notas = [6.5, 9.0, 4.5, 8.0, 7.0];
+                    let st = [], m = notas[0], mi = 0, ops = 0;
+                    st.push({ line: 3, ops: 1, opNote: "m = lista[0]", vars: { m: 6.5 }, barValues: notas, barHL: { 0: 'max' }, barDesc: "m = 6.5" });
+                    notas.forEach((n, i) => {
+                        ops++;
+                        const hl = { [mi]: 'max' };
+                        if (i !== mi) hl[i] = 'active';
+                        if (n > m) { m = n; mi = i; }
+                        st.push({ line: 5, ops, opNote: `Comp ${i+1}/5: ${n} vs ${m}`, vars: { n, m }, highlightVar: 'm', barHL: { [mi]: 'max', ...(i!==mi ? {[i]:'active'} : {}) }, barDesc: `Maior até agora: ${m}` });
+                    });
+                    st.push({ line: 9, ops, opNote: "Concluído em O(n)", vars: { topo: m, m: "—", n: "—" }, highlightVar: 'topo', barHL: { [mi]: 'max' }, log: `Maior nota: ${m}\n` });
+                    return st;
+                })()
+            },
+            rec_funcoes: {
+                title: "6R. Maior Elemento (Dividir e Conquistar)",
+                isRecursive: true,
+                complexity: {
+                    time: "O(n)",
+                    space: "O(log n) Pilha",
+                    curveId: "O(n)",
+                    nLabel: "n = 5 notas",
+                    defaultN: 5,
+                    formula: "T(n) = 2T(n/2) + 1 = O(n)",
+                    metaphor: "🌲 Torneio Binário",
+                    tip: "Pelo Teorema Mestre, T(n) = 2T(n/2) + O(1) ainda resulta em Tempo O(n) (pois visitamos todas as n folhas), mas a altura da pilha recursiva é apenas O(log n)!"
+                },
+                code: [
+                    "# Maior via Dividir e Conquistar: T(n) = 2T(n/2) + 1",
+                    "def maior_dc(v, ini, fim):",
+                    "    if ini == fim: return v[ini]",
+                    "    meio = (ini + fim) // 2",
+                    "    esq = maior_dc(v, ini, meio)",
+                    "    dir = maior_dc(v, meio + 1, fim)",
+                    "    return max(esq, dir)",
+                    "",
+                    "notas = [6.5, 9.0, 4.5, 8.0, 7.0]",
+                    "topo = maior_dc(notas, 0, 4)"
+                ],
+                initialVars: { ini: "—", fim: "—", topo: "—" },
+                hasVector: true,
+                vectorData: [6.5, 9.0, 4.5, 8.0, 7.0],
+                hasStack: true,
+                steps: [
+                    { line: 10, ops: 1, opNote: "Divide [0..4]", vars: { ini: 0, fim: 4 }, vector: [6.5, 9.0, 4.5, 8.0, 7.0], stack: [{ name: "maior_dc(0, 4)", state: "active", note: "meio=2" }], stackDesc: "Nível 1" },
+                    { line: 5, ops: 2, opNote: "Metade esquerda [0..2]", vars: { ini: 0, fim: 2 }, activeIndex: [0,1,2], stack: [{ name: "maior_dc(0, 4)", state: "wait", note: "aguarda" }, { name: "maior_dc(0, 2)", state: "active", note: "meio=1" }], stackDesc: "Nível 2" },
+                    { line: 5, ops: 3, opNote: "Subvetor [0..1] -> 9.0", vars: { ini: 0, fim: 1 }, activeIndex: [0,1], stack: [{ name: "maior_dc(0, 4)", state: "wait", note: "aguarda" }, { name: "maior_dc(0, 2)", state: "wait", note: "aguarda" }, { name: "maior_dc(0, 1)", state: "ret", note: "max(6.5, 9.0) = 9.0" }], stackDesc: "Altura máxima O(log n)" },
+                    { line: 7, ops: 4, opNote: "Combina esq=9.0", vars: { ini: 0, fim: 2 }, activeIndex: 1, stack: [{ name: "maior_dc(0, 4)", state: "wait", note: "aguarda" }, { name: "maior_dc(0, 2)", state: "ret", note: "max(9.0, 4.5) = 9.0" }], stackDesc: "Subindo esquerda" },
+                    { line: 6, ops: 5, opNote: "Metade direita [3..4] -> 8.0", vars: { ini: 3, fim: 4 }, activeIndex: [3,4], stack: [{ name: "maior_dc(0, 4)", state: "wait", note: "esq=9.0" }, { name: "maior_dc(3, 4)", state: "ret", note: "max(8.0, 7.0) = 8.0" }], stackDesc: "Subindo direita" },
+                    { line: 7, ops: 6, opNote: "Raiz: max(9.0, 8.0)", vars: { topo: 9.0, ini: "—", fim: "—" }, highlightVar: 'topo', activeIndex: 1, stack: [], stackDesc: "Concluído em O(n) tempo / O(log n) pilha", log: "Maior D&C = 9.0\n" }
+                ]
+            },
+
+            // ================= 7. FIBONACCI (ITERATIVO O(n) VS RECURSIVO O(2ⁿ)) =================
+            fibo: {
+                title: "7. Fibonacci Iterativo (Programação Dinâmica)",
+                isRecursive: false,
+                complexity: {
+                    time: "O(n)",
+                    space: "O(n) / O(1)",
+                    curveId: "O(n)",
+                    nLabel: "n = 8 termos",
+                    defaultN: 8,
+                    formula: "T(n) = n - 1 somas",
+                    metaphor: "🚶 Memorização Linear",
+                    tip: "Ao guardar os resultados anteriores na lista 'fib', calculamos F(8) em apenas 7 somas — Tempo Linear O(n)! Compare agora com a versão '7R. Fibonacci Recursivo' para ver a explosão exponencial O(2ⁿ)!"
+                },
+                code: [
+                    "# Fibonacci Iterativo: Tempo O(n) (Rápido!)",
+                    "fib = [0, 1]",
+                    "for i in range(2, 9):         # apenas n-1 passos!",
+                    "    fib.append(fib[i-1] + fib[i-2])",
+                    "print(f'F(8) = {fib[8]}')"
+                ],
+                initialVars: { i: 0, ultimo: 1 },
+                hasVector: true,
+                vectorName: "fib",
+                vectorData: [0, 1],
+                hasLine: true,
+                lineInit: {
+                    title: "Operações Acumuladas: O(n) Linear",
+                    xLabel: "Índice n", yLabel: "Valor F(n)",
+                    xMin: 0, xMax: 8, xStep: 1,
+                    yMin: 0, yMax: 25, yTicks: [0, 5, 10, 15, 20, 25],
+                    color: "#eab308", color2: "#38bdf8",
+                    tickFmt: v => v, pointFmt: v => v
+                },
+                steps: (function() {
+                    let st = [], fib = [0, 1], ops = 0;
+                    st.push({ line: 2, ops: 0, opNote: "Base F(0)=0, F(1)=1", vector: [0, 1], linePoints: [{x:0,y:0},{x:1,y:1}] });
+                    for (let i = 2; i <= 8; i++) {
+                        ops++;
+                        const prox = fib[i-1] + fib[i-2];
+                        fib.push(prox);
+                        st.push({ line: 4, ops, opNote: `Soma ${ops}/7: F(${i})=${prox}`, vars: { i, ultimo: prox }, highlightVar: 'ultimo', vector: [...fib], activeIndex: i, linePoint: { x: i, y: prox }, lineDesc: `F(${i}) = ${prox} (${ops} ops)` });
+                    }
+                    st.push({ line: 5, ops, opNote: "Apenas 7 operações!", log: `F(8) = ${fib[8]}\n` });
+                    return st;
+                })()
+            },
+            rec_fibo: {
+                title: "7R. Fibonacci Recursivo Ingênuo — O(2ⁿ)!",
+                isRecursive: true,
+                complexity: {
+                    time: "O(2ⁿ) 💥",
+                    space: "O(n) Pilha",
+                    curveId: "O(2ⁿ)",
+                    nLabel: "n = 5 (já faz 15 chamadas!)",
+                    defaultN: 10,
+                    formula: "T(n) = T(n-1) + T(n-2) ≈ 1.618ⁿ",
+                    metaphor: "💥 Explosão Exponencial",
+                    tip: "ALERTA DE COMPLEXIDADE EXPONENCIAL O(2ⁿ): Sem memorização, fib(5) recalcula fib(2) três vezes e fib(1) cinco vezes, gerando 15 chamadas! Para n=40 seriam mais de 330 milhões de chamadas!"
+                },
+                code: [
+                    "# Fibonacci Recursivo Ingênuo: Tempo O(2ⁿ)!",
+                    "def fib_rec(n):",
+                    "    if n <= 1:",
+                    "        return n",
+                    "    # Faz DUAS chamadas recursivas por nível!",
+                    "    return fib_rec(n - 1) + fib_rec(n - 2)",
+                    "",
+                    "print(f'F(5) = {fib_rec(5)}')"
+                ],
+                initialVars: { n: "—", chamadas: 0, redundantes: 0 },
+                hasStack: true,
+                steps: (function() {
+                    let st = [], stack = [], ops = 0, seen = new Set(), dup = 0;
+                    function sim(n, note) {
+                        ops++;
+                        if (seen.has(n)) dup++;
+                        seen.add(n);
+                        stack.push({ name: `fib_rec(${n})`, state: 'active', note });
+                        st.push({
+                            line: n <= 1 ? 4 : 6,
+                            ops,
+                            opNote: seen.size < ops ? `Recalculando fib(${n})! (Redundante)` : `Chamando fib(${n})`,
+                            vars: { n, chamadas: ops, redundantes: dup },
+                            highlightVar: 'chamadas',
+                            stack: stack.map((f, idx) => ({ ...f, state: idx === stack.length - 1 ? (n <= 1 ? 'ret' : 'active') : 'wait' })),
+                            stackDesc: `Total: ${ops} chamadas (${dup} repetidas!)`
+                        });
+                        if (n <= 1) {
+                            stack.pop();
+                            return n;
+                        }
+                        stack[stack.length - 1].note = `esperando fib(${n-1}) e fib(${n-2})`;
+                        const a = sim(n - 1, `ramo esquerdo de fib(${n})`);
+                        const b = sim(n - 2, `ramo direito de fib(${n})`);
+                        stack.pop();
+                        return a + b;
+                    }
+                    const res = sim(5, 'chamada inicial');
+                    st.push({ line: 8, ops, opNote: "15 chamadas para n=5!", vars: { n: "—", chamadas: ops, redundantes: dup }, stack: [], stackDesc: "Pilha vazia — O(2ⁿ) concluído", log: `F(5) = ${res} (em ${ops} chamadas!)\n` });
+                    return st;
+                })()
+            },
+
+            // ================= 8. BUSCA BINÁRIA (ITERATIVA & RECURSIVA) =================
+            busca: {
+                title: "8. Busca Binária: Dividir para Conquistar",
+                isRecursive: false,
+                complexity: {
+                    time: "O(log n)",
+                    space: "O(1)",
+                    curveId: "O(log n)",
+                    nLabel: "n = 8 itens",
+                    defaultN: 16,
+                    formula: "T(n) = ⌊log₂(n)⌋ + 1",
+                    metaphor: "✂️ Corte pela Metade",
+                    tip: "Complexidade Logarítmica O(log n): a cada passo descartamos METADE do vetor! Em 8 elementos precisamos de no máximo 3 passos; em 1 bilhão de elementos, apenas 30 passos!"
+                },
+                code: [
+                    "# Busca Binária Iterativa: Tempo O(log n) | Espaço O(1)",
+                    "numeros = [3, 8, 12, 17, 23, 31, 42, 56]",
+                    "alvo = 42",
+                    "inicio, fim = 0, len(numeros) - 1",
+                    "while inicio <= fim:          # O(log n) passos",
+                    "    meio = (inicio + fim) // 2",
+                    "    if numeros[meio] == alvo: break",
+                    "    elif numeros[meio] < alvo: inicio = meio + 1",
+                    "    else: fim = meio - 1"
+                ],
+                initialVars: { alvo: 42, inicio: 0, fim: 7, meio: "—" },
+                hasVector: true,
+                vectorName: "numeros",
+                vectorMarkers: true,
+                vectorData: [3, 8, 12, 17, 23, 31, 42, 56],
+                steps: (function() {
+                    const arr = [3, 8, 12, 17, 23, 31, 42, 56], alvo = 42;
+                    let ini = 0, fim = 7, ops = 0, st = [];
+                    const view = (i, f, m, ok) => {
+                        const kinds = {}, markers = {};
+                        arr.forEach((_, idx) => { if (idx < i || idx > f) kinds[idx] = 'dim'; });
+                        markers[i] = 'ini'; markers[f] = markers[f] ? markers[f]+'/fim' : 'fim';
+                        if (m !== null) { markers[m] = 'meio'; kinds[m] = ok ? 'found' : 'mid'; }
+                        return { kinds, markers };
+                    };
+                    st.push({ line: 4, ops: 0, opNote: "Espaço de busca: 8 itens", vector: arr, ...view(0, 7, null) });
+                    while (ini <= fim) {
+                        ops++;
+                        const meio = Math.floor((ini + fim) / 2);
+                        const ok = arr[meio] === alvo;
+                        st.push({ line: 6, ops, opNote: `Passo ${ops}: testa meio=${meio} (${arr[meio]})`, vars: { inicio: ini, fim, meio }, highlightVar: 'meio', vectorDesc: `Restam ${fim - ini + 1} itens`, ...view(ini, fim, meio, ok) });
+                        if (ok) {
+                            st.push({ line: 7, ops, opNote: `Achou em ${ops} passos (log₂8 = 3)!`, log: `Achei ${alvo} na pos ${meio} em ${ops} passos!\n`, ...view(ini, fim, meio, true) });
+                            break;
+                        }
+                        if (arr[meio] < alvo) ini = meio + 1; else fim = meio - 1;
+                    }
+                    return st;
+                })()
+            },
+            rec_busca: {
+                title: "8R. Busca Binária (Versão Recursiva)",
+                isRecursive: true,
+                complexity: {
+                    time: "O(log n)",
+                    space: "O(log n) Pilha",
+                    curveId: "O(log n)",
+                    nLabel: "n = 8 itens",
+                    defaultN: 16,
+                    formula: "T(n) = T(n/2) + 1",
+                    metaphor: "✂️+📦 Corte Recursivo",
+                    tip: "Recorrência T(n) = T(n/2) + O(1): Tempo O(log n) e Pilha O(log n). Como só há UMA chamada recursiva por nível (recursão de cauda), a pilha cresce bem devagar!"
+                },
+                code: [
+                    "# Busca Binária Recursiva: T(n) = T(n/2) + 1",
+                    "def busca_rec(v, alvo, ini, fim):",
+                    "    if ini > fim: return -1",
+                    "    meio = (ini + fim) // 2",
+                    "    if v[meio] == alvo: return meio",
+                    "    if v[meio] < alvo:",
+                    "        return busca_rec(v, alvo, meio + 1, fim)",
+                    "    return busca_rec(v, alvo, ini, meio - 1)",
+                    "",
+                    "pos = busca_rec([3,8,12,17,23,31,42,56], 42, 0, 7)"
+                ],
+                initialVars: { ini: 0, fim: 7, meio: "—", pos: "—" },
+                hasVector: true,
+                vectorName: "v",
+                vectorMarkers: true,
+                vectorData: [3, 8, 12, 17, 23, 31, 42, 56],
+                hasStack: true,
+                steps: [
+                    { line: 10, ops: 1, opNote: "Chamada 1: [0..7], meio=3", vars: { ini: 0, fim: 7, meio: 3 }, vector: [3,8,12,17,23,31,42,56], kinds: {3:'mid'}, markers: {0:'ini',3:'meio',7:'fim'}, stack: [{ name: "busca_rec(0, 7)", state: "active", note: "v[3]=17 < 42" }], stackDesc: "1 quadro (n=8)" },
+                    { line: 7, ops: 2, opNote: "Chamada 2: [4..7], meio=5", vars: { ini: 4, fim: 7, meio: 5 }, kinds: {0:'dim',1:'dim',2:'dim',3:'dim',5:'mid'}, markers: {4:'ini',5:'meio',7:'fim'}, stack: [{ name: "busca_rec(0, 7)", state: "wait", note: "aguarda" }, { name: "busca_rec(4, 7)", state: "active", note: "v[5]=31 < 42" }], stackDesc: "2 quadros (n=4)" },
+                    { line: 7, ops: 3, opNote: "Chamada 3: [6..7], meio=6", vars: { ini: 6, fim: 7, meio: 6 }, kinds: {0:'dim',1:'dim',2:'dim',3:'dim',4:'dim',5:'dim',6:'found'}, markers: {6:'ini/meio',7:'fim'}, stack: [{ name: "busca_rec(0, 7)", state: "wait", note: "aguarda" }, { name: "busca_rec(4, 7)", state: "wait", note: "aguarda" }, { name: "busca_rec(6, 7)", state: "ret", note: "v[6]==42 -> return 6" }], stackDesc: "3 quadros = log₂(8)" },
+                    { line: 10, ops: 3, opNote: "Retorna pos=6", vars: { pos: 6, meio: "—" }, highlightVar: 'pos', stack: [], stackDesc: "Pilha liberada", log: "Encontrado na posição 6!\n" }
+                ]
+            },
+
+            // ================= 9. BUBBLE SORT (ITERATIVO & RECURSIVO) =================
+            bubble: {
+                title: "9. Bubble Sort: Ordenação Quadrática",
+                isRecursive: false,
+                complexity: {
+                    time: "O(n²)",
+                    space: "O(1)",
+                    curveId: "O(n²)",
+                    nLabel: "n = 6 itens",
+                    defaultN: 8,
+                    formula: "T(n) = n(n - 1) / 2",
+                    metaphor: "🐢 Bolhas Lentas O(n²)",
+                    tip: "Complexidade Quadrática O(n²): para n=6 elementos fazemos 5+4+3+2+1 = 15 comparações. Para n=1.000 são ~500.000 comparações! Por isso algoritmos O(n log n) como Heapsort são muito superiores."
+                },
+                code: [
+                    "# Bubble Sort: Tempo O(n²) | Espaço O(1)",
+                    "v = [7, 3, 9, 2, 6, 4]      # n = 6",
+                    "for i in range(5):          # n - 1 passadas",
+                    "    for j in range(5 - i):  # somatório = n(n-1)/2",
+                    "        if v[j] > v[j+1]:",
+                    "            v[j], v[j+1] = v[j+1], v[j]"
+                ],
+                initialVars: { i: 0, j: 0, comparacoes: 0, trocas: 0 },
+                hasVector: true,
+                vectorName: "v",
+                vectorData: [7, 3, 9, 2, 6, 4],
+                hasBar: true,
+                barInit: {
+                    title: "Comparações Quadráticas O(n²) — Barras",
+                    labels: ["[0]", "[1]", "[2]", "[3]", "[4]", "[5]"],
+                    values: [7, 3, 9, 2, 6, 4],
+                    yMax: 10, ticks: [0, 5, 10],
+                    legend: [{ k: 'base', t: 'aguardando' }, { k: 'active', t: 'comparando' }, { k: 'swap', t: 'trocando' }, { k: 'sorted', t: 'ordenado' }]
+                },
+                steps: (function() {
+                    let v = [7, 3, 9, 2, 6, 4], n = 6, st = [], done = [], ops = 0, swaps = 0;
+                    for (let i = 0; i < n - 1; i++) {
+                        for (let j = 0; j < n - 1 - i; j++) {
+                            ops++;
+                            const sw = v[j] > v[j + 1];
+                            if (sw) { const t = v[j]; v[j] = v[j + 1]; v[j + 1] = t; swaps++; }
+                            const k = {}; done.forEach(d => k[d] = 'sorted');
+                            k[j] = sw ? 'swap' : 'active'; k[j + 1] = sw ? 'swap' : 'active';
+                            st.push({
+                                line: sw ? 6 : 5, ops, opNote: `Comp ${ops}/15 (${sw ? 'Trocou' : 'OK'})`,
+                                vars: { i, j, comparacoes: ops, trocas: swaps },
+                                vector: [...v], barValues: [...v], kinds: k, barHL: k,
+                                vectorDesc: `Comp ${ops} de n(n-1)/2 = 15`, barDesc: `Passada ${i+1}: ${ops} comparações`
+                            });
+                        }
+                        done.push(n - 1 - i);
+                    }
+                    const kAll = {0:'sorted',1:'sorted',2:'sorted',3:'sorted',4:'sorted',5:'sorted'};
+                    st.push({ line: 6, ops, opNote: "15 comparações = O(n²)", vector: [...v], barValues: [...v], kinds: kAll, barHL: kAll, log: `Ordenado em ${ops} comparações e ${swaps} trocas!\n` });
+                    return st;
+                })()
+            },
+            rec_bubble: {
+                title: "9R. Bubble Sort (Versão Recursiva)",
+                isRecursive: true,
+                complexity: {
+                    time: "O(n²)",
+                    space: "O(n) Pilha!",
+                    curveId: "O(n²)",
+                    nLabel: "n = 5 itens",
+                    defaultN: 8,
+                    formula: "T(n) = T(n-1) + (n-1) = O(n²)",
+                    metaphor: "🐢+📦 Bolha Recursiva",
+                    tip: "Cada chamada recursiva 'bubble_rec(v, n)' borbulha o maior elemento até v[n-1] em O(n) e chama recursivamente para n-1 elementos. Tempo O(n²) e Pilha O(n)."
+                },
+                code: [
+                    "# Bubble Sort Recursivo: T(n) = T(n-1) + O(n)",
+                    "def bubble_rec(v, n):",
+                    "    if n == 1: return",
+                    "    for j in range(n - 1):",
+                    "        if v[j] > v[j+1]: v[j], v[j+1] = v[j+1], v[j]",
+                    "    bubble_rec(v, n - 1)",
+                    "",
+                    "v = [6, 2, 8, 1, 5]",
+                    "bubble_rec(v, 5)"
+                ],
+                initialVars: { n: 5 },
+                hasVector: true,
+                vectorName: "v",
+                vectorData: [6, 2, 8, 1, 5],
+                hasStack: true,
+                steps: (function() {
+                    let v = [6, 2, 8, 1, 5], st = [], ops = 0, stack = [];
+                    for (let sz = 5; sz >= 1; sz--) {
+                        stack.push({ name: `bubble_rec(v, ${sz})`, state: 'active', note: sz === 1 ? 'caso base' : `varre ${sz-1} pares` });
+                        if (sz > 1) {
+                            for (let j = 0; j < sz - 1; j++) {
+                                ops++;
+                                if (v[j] > v[j+1]) { const t = v[j]; v[j] = v[j+1]; v[j+1] = t; }
+                            }
+                        }
+                        const kinds = {};
+                        for (let s = sz - 1; s < 5; s++) kinds[s] = 'sorted';
+                        st.push({
+                            line: sz === 1 ? 3 : 6, ops, opNote: `Nível n=${sz} (${ops} comps)`,
+                            vars: { n: sz }, vector: [...v], kinds,
+                            stack: stack.map((f, idx) => ({ ...f, state: idx === stack.length - 1 ? 'active' : 'wait' })),
+                            stackDesc: `Profundidade ${stack.length} de n=5`
+                        });
+                        stack[stack.length - 1].note = 'aguarda subproblema';
+                    }
+                    st.push({ line: 9, ops, opNote: "Concluído O(n²)", vector: [...v], kinds: {0:'sorted',1:'sorted',2:'sorted',3:'sorted',4:'sorted'}, stack: [], stackDesc: "Pilha vazia", log: `Ordenado recursivo: [${v.join(', ')}]\n` });
+                    return st;
+                })()
+            },
+
+            // ================= 10. FATORIAL RECURSIVO =================
+            recursao: {
+                title: "10. Fatorial Recursivo — O(n)",
+                isRecursive: true,
+                complexity: {
+                    time: "O(n)",
+                    space: "O(n) Pilha",
+                    curveId: "O(n)",
+                    nLabel: "n = 4 (4! = 24)",
+                    defaultN: 8,
+                    formula: "T(n) = T(n - 1) + 1",
+                    metaphor: "🚶+📦 Pilha Linear",
+                    tip: "O Fatorial realiza exatamente n chamadas recursivas lineares (sem ramificação). Tanto a complexidade de tempo quanto o tamanho máximo da pilha de chamadas são O(n)."
+                },
+                code: [
+                    "# Fatorial Recursivo: Tempo O(n) | Espaço O(n)",
+                    "def fatorial(n):",
+                    "    if n <= 1: return 1",
+                    "    return n * fatorial(n - 1)",
+                    "",
+                    "res = fatorial(4)"
+                ],
+                initialVars: { n: "—", res: "—" },
+                hasStack: true,
+                hasBar: true,
+                barInit: {
+                    title: "Crescimento de n! e Retorno da Pilha",
+                    labels: ["1!", "2!", "3!", "4!"],
+                    values: [null, null, null, null],
+                    yMax: 26, ticks: [0, 8, 16, 24],
+                    legend: [{ k: 'active', t: 'desempilhando agora' }, { k: 'sorted', t: 'calculado' }]
+                },
+                steps: [
+                    { line: 6, ops: 1, opNote: "Empilha fatorial(4)", vars: { n: 4 }, stack: [{ name: "fatorial(4)", state: "active", note: "4 × fatorial(3)" }], stackDesc: "1/4 na pilha" },
+                    { line: 4, ops: 2, opNote: "Empilha fatorial(3)", vars: { n: 3 }, stack: [{ name: "fatorial(4)", state: "wait", note: "aguarda" }, { name: "fatorial(3)", state: "active", note: "3 × fatorial(2)" }], stackDesc: "2/4 na pilha" },
+                    { line: 4, ops: 3, opNote: "Empilha fatorial(2)", vars: { n: 2 }, stack: [{ name: "fatorial(4)", state: "wait", note: "aguarda" }, { name: "fatorial(3)", state: "wait", note: "aguarda" }, { name: "fatorial(2)", state: "active", note: "2 × fatorial(1)" }], stackDesc: "3/4 na pilha" },
+                    { line: 3, ops: 4, opNote: "Caso base n=1 -> 1", vars: { n: 1 }, stack: [{ name: "fatorial(4)", state: "wait", note: "aguarda" }, { name: "fatorial(3)", state: "wait", note: "aguarda" }, { name: "fatorial(2)", state: "wait", note: "aguarda" }, { name: "fatorial(1)", state: "ret", note: "return 1" }], stackDesc: "Pico O(n) = 4 quadros", barValues: [1, null, null, null], barHL: { 0: 'active' } },
+                    { line: 4, ops: 5, opNote: "Retorna 2 × 1 = 2", vars: { n: 2 }, stack: [{ name: "fatorial(4)", state: "wait", note: "aguarda" }, { name: "fatorial(3)", state: "wait", note: "aguarda" }, { name: "fatorial(2)", state: "ret", note: "return 2" }], stackDesc: "Desempilhando", barValues: [1, 2, null, null], barHL: { 0: 'sorted', 1: 'active' } },
+                    { line: 4, ops: 6, opNote: "Retorna 3 × 2 = 6", vars: { n: 3 }, stack: [{ name: "fatorial(4)", state: "wait", note: "aguarda" }, { name: "fatorial(3)", state: "ret", note: "return 6" }], stackDesc: "Desempilhando", barValues: [1, 2, 6, null], barHL: { 0: 'sorted', 1: 'sorted', 2: 'active' } },
+                    { line: 4, ops: 7, opNote: "Retorna 4 × 6 = 24", vars: { n: 4 }, stack: [{ name: "fatorial(4)", state: "ret", note: "return 24" }], stackDesc: "Último retorno", barValues: [1, 2, 6, 24], barHL: { 0: 'sorted', 1: 'sorted', 2: 'sorted', 3: 'active' } },
+                    { line: 6, ops: 7, opNote: "Concluído O(n)", vars: { res: 24, n: "—" }, highlightVar: 'res', stack: [], stackDesc: "Pilha vazia", barHL: { 0: 'sorted', 1: 'sorted', 2: 'sorted', 3: 'sorted' }, log: "4! = 24\n" }
+                ]
+            },
+
+            // ================= 11. TORRE DE HANÓI — O(2ⁿ) =================
+            hanoi: {
+                title: "11. Torre de Hanói — O(2ⁿ)",
+                isRecursive: true,
+                complexity: {
+                    time: "O(2ⁿ) 💥",
+                    space: "O(n) Pilha",
+                    curveId: "O(2ⁿ)",
+                    nLabel: "n = 3 discos (2³-1 = 7)",
+                    defaultN: 8,
+                    formula: "T(n) = 2T(n - 1) + 1 = 2ⁿ - 1",
+                    metaphor: "💥 Exponencial Clássica",
+                    tip: "Tempo Exponencial O(2ⁿ) mas Espaço apenas O(n)! Com 3 discos são 7 movimentos; com 64 discos (lenda original) seriam 18 quintilhões de movimentos (585 bilhões de anos), porém a pilha nunca passa de 64 quadros!"
+                },
+                code: [
+                    "# Torre de Hanói: Tempo O(2ⁿ) | Pilha O(n)",
+                    "def hanoi(n, orig, dest, aux):",
+                    "    if n == 1:",
+                    "        print(f'Disco 1: {orig} -> {dest}')",
+                    "        return",
+                    "    hanoi(n - 1, orig, aux, dest)",
+                    "    print(f'Disco {n}: {orig} -> {dest}')",
+                    "    hanoi(n - 1, aux, dest, orig)",
+                    "",
+                    "hanoi(3, 'A', 'C', 'B')  # 2³ - 1 = 7 movs"
+                ],
+                initialVars: { n: 3, movimentos: 0 },
+                hasHanoi: true,
+                hasStack: true,
+                hanoiInit: { pegs: [[3, 2, 1], [], []] },
+                steps: (function() {
+                    const pegs = { A: [3, 2, 1], B: [], C: [] }, names = ['A', 'B', 'C'];
+                    let st = [], stack = [], moves = 0;
+                    const snap = () => names.map(k => [...pegs[k]]);
+                    const frames = note => stack.map((f, i) => ({
+                        name: `hanoi(${f.n}, '${f.o}'->'${f.d}')`,
+                        state: i === stack.length - 1 ? 'active' : 'wait',
+                        note: i === stack.length - 1 ? note : 'aguardando'
+                    }));
+                    function hanoi(n, o, d, a) {
+                        stack.push({ n, o, d, a });
+                        if (n === 1) {
+                            pegs[d].push(pegs[o].pop());
+                            moves++;
+                            st.push({ line: 4, ops: moves, opNote: `Mov ${moves}/7 (2³-1)`, vars: { n, movimentos: moves }, pegs: snap(), stack: frames('move disco 1'), stackDesc: `Pilha: ${stack.length} (O(n))`, hanoiDesc: `Movimento ${moves} de 2³-1 = 7`, hanoiHL: { disc: 1, to: d }, log: `Disco 1: ${o} -> ${d}\n` });
+                        } else {
+                            hanoi(n - 1, o, a, d);
+                            pegs[d].push(pegs[o].pop());
+                            moves++;
+                            st.push({ line: 7, ops: moves, opNote: `Mov ${moves}/7 (2³-1)`, vars: { n, movimentos: moves }, pegs: snap(), stack: frames(`move disco ${n}`), stackDesc: `Pilha: ${stack.length} (O(n))`, hanoiDesc: `Movimento ${moves} de 2³-1 = 7`, hanoiHL: { disc: n, to: d }, log: `Disco ${n}: ${o} -> ${d}\n` });
+                            hanoi(n - 1, a, d, o);
+                        }
+                        stack.pop();
+                    }
+                    hanoi(3, 'A', 'C', 'B');
+                    st.push({ line: 10, ops: moves, opNote: "2³ - 1 = 7 movimentos!", vars: { n: "—", movimentos: moves }, pegs: snap(), stack: [], stackDesc: "Pilha vazia", hanoiDesc: "Concluído em O(2ⁿ)!", hanoiHL: { to: 'C', all: true } });
+                    return st;
+                })()
+            },
+
+            // ================= 12. HEAPSORT — O(n log n) =================
+            heapsort: {
+                title: "12. Heapsort: Ordenação O(n log n)",
+                isRecursive: true,
+                complexity: {
+                    time: "O(n log n)",
+                    space: "O(log n) / O(1)",
+                    curveId: "O(n log n)",
+                    nLabel: "n = 6 itens",
+                    defaultN: 12,
+                    formula: "T(n) = n × log₂(n)",
+                    metaphor: "🌲 Árvore Balanceada",
+                    tip: "Complexidade Ótima O(n log n) no pior, médio e melhor caso! Como a árvore binária tem altura log₂(n), cada chamada de 'peneirar' desce no máximo log₂(n) níveis. Muito mais rápido que Bubble Sort O(n²)!"
+                },
+                code: [
+                    "# Heapsort: Tempo O(n log n) garantido!",
+                    "def peneirar(v, tam, i):      # O(log n) por chamada",
+                    "    maior, esq, dir = i, 2*i+1, 2*i+2",
+                    "    if esq < tam and v[esq] > v[maior]: maior = esq",
+                    "    if dir < tam and v[dir] > v[maior]: maior = dir",
+                    "    if maior != i:",
+                    "        v[i], v[maior] = v[maior], v[i]",
+                    "        peneirar(v, tam, maior) # desce na árvore",
+                    "",
+                    "v = [4, 10, 3, 5, 1, 8]",
+                    "# 1) Constrói Heap: O(n) | 2) Extrai n vezes: O(n log n)"
+                ],
+                initialVars: { tam: 6, i: 0, maior: "—" },
+                hasVector: true,
+                vectorName: "v",
+                vectorData: [4, 10, 3, 5, 1, 8],
+                hasTree: true,
+                steps: (function() {
+                    let v = [4, 10, 3, 5, 1, 8], n = 6, st = [], sortedFrom = n, ops = 0;
+                    const K = extra => {
+                        const k = {};
+                        for (let idx = sortedFrom; idx < n; idx++) k[idx] = 'sorted';
+                        return Object.assign(k, extra || {});
+                    };
+                    function sift(tam, i) {
+                        ops++;
+                        let maior = i, esq = 2*i+1, dir = 2*i+2;
+                        if (esq < tam && v[esq] > v[maior]) maior = esq;
+                        if (dir < tam && v[dir] > v[maior]) maior = dir;
+                        st.push({ line: 3, ops, opNote: `Peneira nó [${i}] (altura log n)`, vars: { tam, i, maior }, vector: [...v], kinds: K({ [i]: 'mid', ...(maior!==i ? {[maior]:'active'} : {}) }), vectorDesc: `Operação ${ops}`, treeDesc: `Analisando subárvore [${i}]` });
+                        if (maior !== i) {
+                            const t = v[i]; v[i] = v[maior]; v[maior] = t;
+                            ops++;
+                            st.push({ line: 7, ops, opNote: `Troca [${i}] ↔ [${maior}]`, vector: [...v], kinds: K({ [i]: 'swap', [maior]: 'swap' }), vectorDesc: "Troca pai/filho", treeDesc: "Subindo maior valor" });
+                            sift(tam, maior);
+                        }
+                    }
+                    for (let i = Math.floor(n/2)-1; i >= 0; i--) sift(n, i);
+                    for (let fim = n-1; fim > 0; fim--) {
+                        const t = v[0]; v[0] = v[fim]; v[fim] = t;
+                        sortedFrom = fim;
+                        ops++;
+                        st.push({ line: 11, ops, opNote: `Extrai raiz -> pos [${fim}]`, vector: [...v], kinds: K({ 0: 'swap' }), vectorDesc: `Elemento ordenado em [${fim}]`, treeDesc: "Raiz extraída!" });
+                        sift(fim, 0);
+                    }
+                    sortedFrom = 0;
+                    st.push({ line: 11, ops, opNote: `Concluído em ${ops} ops O(n log n)`, vector: [...v], kinds: K({}), vectorDesc: "Ordenado!", treeDesc: "Heap totalmente extraído!", log: `Heapsort concluído: [${v.join(', ')}]\n` });
+                    return st;
+                })()
+            },
+
+            // ================= 13. DIJKSTRA — O(V²) =================
+            dijkstra: {
+                title: "13. Dijkstra: Menor Caminho em Grafo",
+                isRecursive: false,
+                complexity: {
+                    time: "O(V²)",
+                    space: "O(V)",
+                    curveId: "O(n²)",
+                    nLabel: "V = 5 vértices",
+                    defaultN: 8,
+                    formula: "T(V) = V² (ou (V+E) log V)",
+                    metaphor: "🐢 Varredura de Vértices",
+                    tip: "Com lista simples de não-visitados, buscamos o mínimo V vezes em O(V), resultando em Tempo O(V²). Usando uma Fila de Prioridade (Min-Heap, como no Exemplo 12!), cai para O((V + E) log V)!"
+                },
+                code: [
+                    "# Dijkstra: O(V²) sem Heap | O((V+E) log V) com Heap",
+                    "dist = {'A': 0, 'B': 999, 'C': 999, 'D': 999, 'E': 999}",
+                    "visitados = []",
+                    "while len(visitados) < 5:     # V iterações",
+                    "    u = menor_nao_visitado()  # O(V) busca linear",
+                    "    visitados.append(u)",
+                    "    for v, peso in grafo[u]:  # relaxa arestas E",
+                    "        if dist[u] + peso < dist[v]:",
+                    "            dist[v] = dist[u] + peso"
+                ],
+                initialVars: { u: "—", v: "—", relaxamentos: 0 },
+                hasGraph: true,
+                graphInit: {
+                    title: "Grafo Ponderado (V = 5 vértices, E = 7 arestas)",
+                    inf: 999,
+                    nodes: { A: [70, 112], B: [225, 42], C: [225, 182], D: [400, 42], E: [530, 112] },
+                    edges: [['A', 'B', 4], ['A', 'C', 2], ['B', 'D', 5], ['C', 'B', 1], ['C', 'D', 8], ['C', 'E', 10], ['D', 'E', 2]]
+                },
+                steps: (function() {
+                    const nodes = ['A', 'B', 'C', 'D', 'E'];
+                    const grafo = { A: { B: 4, C: 2 }, B: { D: 5 }, C: { B: 1, D: 8, E: 10 }, D: { E: 2 }, E: {} };
+                    let dist = { A: 0, B: 999, C: 999, D: 999, E: 999 }, visited = [], pred = {}, st = [], ops = 0, rel = 0;
+                    st.push({ line: 2, ops: 0, opNote: "Inicializa distâncias", graph: { dist: {...dist}, visited: [], pred: {} }, graphDesc: "Origem A = 0" });
+                    while (visited.length < 5) {
+                        const cand = nodes.filter(x => !visited.includes(x));
+                        const u = cand.reduce((b, x) => dist[x] < dist[b] ? x : b, cand[0]);
+                        visited.push(u);
+                        ops += cand.length;
+                        st.push({ line: 5, ops, opNote: `Escolhe u='${u}' (varreu ${cand.length} nós)`, vars: { u: `'${u}'`, relaxamentos: rel }, graph: { dist: {...dist}, visited: [...visited], current: u, pred: {...pred} }, graphDesc: `Visitando ${u}` });
+                        Object.entries(grafo[u]).forEach(([v, peso]) => {
+                            ops++;
+                            const nd = dist[u] + peso;
+                            if (nd < dist[v]) {
+                                dist[v] = nd; pred[v] = u; rel++;
+                                st.push({ line: 9, ops, opNote: `Relaxa ${u}→${v}: novo custo ${nd}`, vars: { u: `'${u}'`, v: `'${v}'`, relaxamentos: rel }, graph: { dist: {...dist}, visited: [...visited], current: u, updated: v, edge: [u, v], pred: {...pred} }, graphDesc: `dist['${v}'] = ${nd}` });
+                            }
+                        });
+                    }
+                    st.push({ line: 9, ops, opNote: `Concluído em ${ops} ops`, graph: { dist: {...dist}, visited: [...visited], pred: {...pred} }, graphDesc: "Árvore de caminhos mínimos pronta!", log: `Distâncias finais: ${JSON.stringify(dist)}\n` });
+                    return st;
+                })()
+            }
+        };
+
+        let currentPresetKey = 'vars';
+        let currentPreset = PRESETS.vars;
+        let currentStepIndex = -1;
+        let isRunning = false;
+        let timer = null;
+        let speedMs = 800;
+        let simulatedN = 8;
+
+        let currentVars = {};
+        let currentVector = [];
+        let currentMatrix = [];
+        let currentBarValues = [];
+        let currentLinePoints = [];
+        let prevLineCount = 0;
+        let currentStack = [];
+        let currentPegs = [[], [], []];
+        let currentGraph = null;
+
+        window.onload = function() {
+            lucide.createIcons();
+            selectMainPreset('vars');
+        };
+
+        function selectMainPreset(key) {
+            if (!key) return;
+            const recSelect = document.getElementById('recursive-select');
+            // Sincroniza a combo recursiva se houver versão recursiva correspondente
+            const recMap = {
+                vector: 'rec_vector', matrix: 'rec_matrix', game: 'rec_game',
+                juros: 'rec_juros', funcoes: 'rec_funcoes', fibo: 'rec_fibo',
+                busca: 'rec_busca', bubble: 'rec_bubble', recursao: 'recursao',
+                hanoi: 'hanoi', heapsort: 'heapsort'
+            };
+            recSelect.value = recMap[key] ? "" : "";
+            loadPreset(key);
+        }
+
+        function selectRecursivePreset(key) {
+            if (!key) return;
+            // Sincroniza a combo principal para refletir o algoritmo base
+            const mainMap = {
+                rec_vector: 'vector', rec_matrix: 'matrix', rec_game: 'game',
+                rec_juros: 'juros', rec_funcoes: 'funcoes', rec_fibo: 'fibo',
+                rec_busca: 'busca', rec_bubble: 'bubble', recursao: 'recursao',
+                hanoi: 'hanoi', heapsort: 'heapsort'
+            };
+            if (mainMap[key]) {
+                document.getElementById('example-select').value = mainMap[key];
+            }
+            loadPreset(key);
+        }
+
+        function loadPreset(key) {
+            pauseExecution();
+            currentPresetKey = key;
+            currentPreset = PRESETS[key];
+
+            const comp = currentPreset.complexity;
+            document.getElementById('tip-text').innerText = comp.tip;
+            document.getElementById('badge-time-bigo').innerText = `Tempo: ${comp.time}`;
+            document.getElementById('badge-space-bigo').innerText = `Espaço: ${comp.space}`;
+            document.getElementById('metric-n').innerText = comp.nLabel;
+            document.getElementById('metric-formula').innerText = comp.formula;
+            document.getElementById('metric-metaphor').innerText = comp.metaphor;
+
+            const modeBadge = document.getElementById('mode-badge');
+            if (currentPreset.isRecursive) {
+                modeBadge.innerText = "Recursivo (Call Stack)";
+                modeBadge.className = "text-[10px] font-mono px-2 py-0.5 rounded bg-orange-500/20 text-orange-300 border border-orange-500/40 font-bold";
+            } else {
+                modeBadge.innerText = "Iterativo";
+                modeBadge.className = "text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30";
+            }
+
+            simulatedN = comp.defaultN || 8;
+            document.getElementById('n-sim-slider').value = simulatedN;
+            document.getElementById('n-sim-val').innerText = simulatedN;
+            renderAsymptoticChart();
+
+            // Render code lines
+            const codeContainer = document.getElementById('code-container');
+            codeContainer.innerHTML = '';
+            currentPreset.code.forEach((lineText, idx) => {
+                const lineNum = idx + 1;
+                const div = document.createElement('div');
+                div.id = `code-line-${lineNum}`;
+                div.className = 'code-line px-3 py-0.5 rounded flex items-center gap-3 border-l-4 border-transparent font-mono';
+                div.innerHTML = `<span class="text-slate-600 select-none w-6 text-right font-mono text-xs">${lineNum}</span><span class="whitespace-pre">${escapeHtml(lineText)}</span>`;
+                codeContainer.appendChild(div);
+            });
+
+            // Toggle panels
+            document.getElementById('section-vector').classList.toggle('hidden', !currentPreset.hasVector);
+            document.getElementById('section-matrix').classList.toggle('hidden', !currentPreset.hasMatrix);
+            document.getElementById('section-game').classList.toggle('hidden', !currentPreset.hasGame);
+            document.getElementById('section-stack').classList.toggle('hidden', !currentPreset.hasStack);
+            document.getElementById('section-bar').classList.toggle('hidden', !currentPreset.hasBar);
+            document.getElementById('section-line').classList.toggle('hidden', !currentPreset.hasLine);
+            document.getElementById('section-hanoi').classList.toggle('hidden', !currentPreset.hasHanoi);
+            document.getElementById('section-tree').classList.toggle('hidden', !currentPreset.hasTree);
+            document.getElementById('section-graph').classList.toggle('hidden', !currentPreset.hasGraph);
+            document.getElementById('vector-title-code').innerText = (currentPreset.vectorName || 'notas') + ' = [...]';
+
+            resetExecution();
+        }
+
+        function updateSimulatedN(val) {
+            simulatedN = parseInt(val);
+            document.getElementById('n-sim-val').innerText = simulatedN;
+            renderAsymptoticChart();
+        }
+
+        // ===================== GRÁFICO LÚDICO DE COMPLEXIDADE ASSINTÓTICA =====================
+        function renderAsymptoticChart() {
+            const activeId = currentPreset.complexity.curveId;
+            const W = 640, H = 220, ml = 46, mr = 115, mt = 18, mb = 32;
+            const maxN = 20;
+            const yCap = 120; // Teto visual para manter todas as curvas legíveis e lúdicas
+
+            const X = n => ml + ((n - 1) / (maxN - 1)) * (W - ml - mr);
+            const Y = ops => {
+                const clamped = Math.min(ops, yCap);
+                return H - mb - (clamped / yCap) * (H - mt - mb);
+            };
+
+            let svg = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto select-none" xmlns="http://www.w3.org/2000/svg">`;
+
+            // Zonas lúdicas de fundo (Verde = Excelente, Amarelo = Aceitável, Vermelho = Zona de Perigo)
+            const yDanger = Y(65);
+            const yWarn = Y(25);
+            svg += `<rect x="${ml}" y="${mt}" width="${W - ml - mr}" height="${yDanger - mt}" fill="#ef4444" fill-opacity="0.06"/>
+                    <rect x="${ml}" y="${yDanger}" width="${W - ml - mr}" height="${yWarn - yDanger}" fill="#eab308" fill-opacity="0.05"/>
+                    <rect x="${ml}" y="${yWarn}" width="${W - ml - mr}" height="${H - mb - yWarn}" fill="#10b981" fill-opacity="0.06"/>`;
+
+            // Rótulos das zonas lúdicas à direita
+            svg += `<text x="${W - mr + 8}" y="${mt + 14}" font-size="9" font-weight="700" fill="#f87171">🔥 Zona Lenta</text>
+                    <text x="${W - mr + 8}" y="${(yDanger + yWarn)/2 + 3}" font-size="9" font-weight="700" fill="#facc15">⚠️ Atenção</text>
+                    <text x="${W - mr + 8}" y="${H - mb - 8}" font-size="9" font-weight="700" fill="#34d399">🚀 Zona Rápida</text>`;
+
+            // Grades horizontais
+            [0, 30, 60, 90, 120].forEach(t => {
+                const yy = Y(t);
+                svg += `<line x1="${ml}" y1="${yy}" x2="${W - mr}" y2="${yy}" stroke="#1e293b" stroke-width="1"/>
+                        <text x="${ml - 6}" y="${yy + 3}" text-anchor="end" font-size="9" font-family="Fira Code, monospace" fill="#64748b">${t === 120 ? '120+' : t}</text>`;
+            });
+
+            // Linha vertical do n simulado pelo usuário
+            const simX = X(simulatedN);
+            svg += `<line x1="${simX}" y1="${mt}" x2="${simX}" y2="${H - mb}" stroke="#fde047" stroke-width="1.5" stroke-dasharray="4 3"/>
+                    <text x="${simX}" y="${H - 10}" text-anchor="middle" font-size="10" font-weight="800" font-family="Fira Code, monospace" fill="#fde047">n=${simulatedN}</text>`;
+
+            // Desenha todas as 6 curvas (destacando a curva do algoritmo atual)
+            BIG_O_CLASSES.forEach(cls => {
+                const isSelected = cls.id === activeId;
+                let d = '';
+                for (let n = 1; n <= maxN; n++) {
+                    const val = cls.fn(n);
+                    const px = X(n).toFixed(1);
+                    const py = Y(val).toFixed(1);
+                    d += (n === 1 ? 'M' : 'L') + `${px} ${py} `;
+                }
+                svg += `<path d="${d}" fill="none" stroke="${cls.color}" stroke-width="${isSelected ? 4 : 1.6}" stroke-opacity="${isSelected ? 1 : 0.32}" stroke-linecap="round" ${isSelected ? `style="filter: drop-shadow(0 0 6px ${cls.color}aa)"` : ''}/>`;
+
+                // Marcador no ponto n simulado
+                const valAtN = cls.fn(simulatedN);
+                const cx = X(simulatedN).toFixed(1);
+                const cy = Y(valAtN).toFixed(1);
+                if (isSelected) {
+                    svg += `<circle cx="${cx}" cy="${cy}" r="6" fill="${cls.color}" stroke="#ffffff" stroke-width="2"/>
+                            <rect x="${Number(cx) - 34}" y="${Math.max(mt, Number(cy) - 24)}" width="68" height="16" rx="5" fill="#0f172a" stroke="${cls.color}" stroke-width="1.5"/>
+                            <text x="${cx}" y="${Math.max(mt + 11, Number(cy) - 13)}" text-anchor="middle" font-size="9.5" font-weight="800" font-family="Fira Code, monospace" fill="#ffffff">${cls.emoji} ${Math.round(valAtN)} ops</text>`;
+                } else {
+                    svg += `<circle cx="${cx}" cy="${cy}" r="2.5" fill="${cls.color}" fill-opacity="0.6"/>`;
+                }
+            });
+
+            // Eixos
+            svg += `<line x1="${ml}" y1="${H - mb}" x2="${W - mr}" y2="${H - mb}" stroke="#475569" stroke-width="1.5"/>
+                    <line x1="${ml}" y1="${mt}" x2="${ml}" y2="${H - mb}" stroke="#475569" stroke-width="1.5"/>
+                    <text x="${ml}" y="${H - 10}" font-size="9" font-family="Fira Code, monospace" fill="#64748b">n=1</text>
+                    <text x="${W - mr}" y="${H - 10}" text-anchor="end" font-size="9" font-family="Fira Code, monospace" fill="#64748b">n=20</text>`;
+            svg += `</svg>`;
+
+            document.getElementById('asymptotic-chart').innerHTML = svg;
+
+            // Atualiza a faixa lúdica comparativa para o n escolhido
+            const activeCls = BIG_O_CLASSES.find(c => c.id === activeId) || BIG_O_CLASSES[0];
+            const opsAtual = Math.round(activeCls.fn(simulatedN));
+            const opsConst = 1;
+            const opsExp = Math.round(Math.pow(2, simulatedN));
+
+            document.getElementById('ludic-n-strip').innerHTML = `
+                <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-2 flex items-center justify-between">
+                    <span class="text-slate-400">Seu Algoritmo (<strong style="color:${activeCls.color}">${activeCls.id}</strong>):</span>
+                    <span class="font-mono font-bold text-white">${activeCls.emoji} ~${opsAtual.toLocaleString('pt-BR')} ops</span>
+                </div>
+                <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-2 flex items-center justify-between">
+                    <span class="text-slate-400">Se fosse <strong class="text-emerald-400">O(1)</strong>:</span>
+                    <span class="font-mono font-bold text-emerald-300">⚡ ${opsConst} op</span>
+                </div>
+                <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-2 flex items-center justify-between">
+                    <span class="text-slate-400">Se fosse <strong class="text-rose-400">O(2ⁿ)</strong>:</span>
+                    <span class="font-mono font-bold text-rose-300">💥 ${opsExp.toLocaleString('pt-BR')} ops</span>
+                </div>
+            `;
+        }
+
+        function resetExecution() {
+            pauseExecution();
+            currentStepIndex = -1;
+            document.getElementById('current-line-num').innerText = '0';
+            document.getElementById('metric-ops').innerText = '0 ops';
+            document.getElementById('step-op-badge').innerText = 'Aguardando início';
+            document.querySelectorAll('.code-line').forEach(el => el.classList.remove('active'));
+
+            currentVars = { ...currentPreset.initialVars };
+            renderVars();
+
+            if (currentPreset.hasVector) {
+                currentVector = [...currentPreset.vectorData];
+                renderVector(-1, "Pronto para rodar");
+            }
+            if (currentPreset.hasMatrix) {
+                currentMatrix = [[8.0, 9.0], [6.5, 7.5]];
+                renderMatrix(null, "Pronto para rodar");
+            }
+            if (currentPreset.hasGame) {
+                setupGameStage('start');
+            }
+            if (currentPreset.hasBar) {
+                currentBarValues = [...currentPreset.barInit.values];
+                buildBar();
+                renderBar({}, "Pronto para rodar");
+            }
+            if (currentPreset.hasLine) {
+                currentLinePoints = [];
+                prevLineCount = 0;
+                document.getElementById('line-title').innerText = currentPreset.lineInit.title;
+                renderLine("Pronto para rodar");
+            }
+            if (currentPreset.hasStack) {
+                currentStack = [];
+                renderStack("Pilha vazia");
+            }
+            if (currentPreset.hasHanoi) {
+                currentPegs = currentPreset.hanoiInit.pegs.map(p => [...p]);
+                renderHanoi({}, "Pronto para rodar");
+            }
+            if (currentPreset.hasTree) {
+                renderTree({}, {}, "Pronto para rodar");
+            }
+            if (currentPreset.hasGraph) {
+                currentGraph = null;
+                renderGraph(null, "Pronto para rodar");
+            }
+
+            document.getElementById('console-output').innerHTML = '<div class="text-slate-600 italic">&gt;&gt;&gt; # O console Python aguarda a execução...</div>';
+            updateStatus('Parado', 'slate');
+        }
+
+        function renderVars(highlightVar = null) {
+            const container = document.getElementById('vars-container');
+            container.innerHTML = '';
+            for (const [key, val] of Object.entries(currentVars)) {
+                const isUpdated = key === highlightVar;
+                const card = document.createElement('div');
+                card.className = `p-2.5 rounded-xl border transition-all flex flex-col justify-between ${
+                    isUpdated 
+                        ? 'bg-blue-950/80 border-blue-400 text-blue-200 var-card-update shadow-lg shadow-blue-500/10' 
+                        : 'bg-slate-950 border-slate-800 text-slate-300'
+                }`;
+                card.innerHTML = `
+                    <span class="text-[10px] font-bold text-slate-400 font-mono flex items-center justify-between">
+                        ${key}
+                        <i data-lucide="tag" class="w-3 h-3 text-slate-500"></i>
+                    </span>
+                    <span class="text-base font-bold font-mono ${isUpdated ? 'text-blue-300' : 'text-slate-100'} mt-0.5 truncate">
+                        ${val}
+                    </span>
+                `;
+                container.appendChild(card);
+            }
+            lucide.createIcons();
+        }
+
+        const VEC_KIND_CLASSES = {
+            base:   'bg-slate-950 border-slate-700 text-slate-300',
+            active: 'bg-indigo-600 border-indigo-400 text-white shadow-indigo-500/30 ring-2 ring-indigo-400/50',
+            swap:   'bg-rose-600 border-rose-400 text-white shadow-rose-500/30 ring-2 ring-rose-400/50',
+            sorted: 'bg-emerald-700/80 border-emerald-500 text-white shadow-emerald-500/20',
+            found:  'bg-emerald-500 border-emerald-300 text-white shadow-emerald-400/40 ring-2 ring-emerald-300/60',
+            mid:    'bg-yellow-500 border-yellow-300 text-slate-950 shadow-yellow-500/30 ring-2 ring-yellow-300/50',
+            dim:    'bg-slate-950 border-slate-800 text-slate-700 opacity-40'
+        };
+        const VEC_INDEX_COLORS = {
+            base: 'text-slate-500', active: 'text-indigo-400', swap: 'text-rose-400',
+            sorted: 'text-emerald-500', found: 'text-emerald-400', mid: 'text-yellow-400', dim: 'text-slate-700'
+        };
+
+        function renderVector(activeIndex = -1, actionDesc = "", opts = {}) {
+            if (!currentPreset.hasVector) return;
+            const container = document.getElementById('vector-container');
+            document.getElementById('vector-action-desc').innerText = actionDesc || "Aguardando...";
+            container.innerHTML = '';
+
+            const kinds = (opts && opts.kinds) || {};
+            const markers = (opts && opts.markers) || {};
+            const activeSet = new Set(Array.isArray(activeIndex) ? activeIndex : [activeIndex]);
+
+            currentVector.forEach((val, idx) => {
+                const kind = kinds[idx] || (activeSet.has(idx) ? 'active' : 'base');
+                const isActive = kind !== 'base' && kind !== 'dim' && kind !== 'sorted';
+                const box = document.createElement('div');
+                box.className = `flex flex-col items-center shrink-0 transition-all ${isActive ? 'scale-110 cell-highlight' : ''}`;
+                const markerSlot = currentPreset.vectorMarkers
+                    ? `<span class="h-4 text-[9px] font-mono font-bold text-yellow-300 whitespace-nowrap mb-0.5">${markers[idx] || ''}</span>`
+                    : '';
+                box.innerHTML = `
+                    ${markerSlot}
+                    <div class="w-11 h-11 rounded-xl flex items-center justify-center font-mono font-bold text-sm border-2 shadow-md transition-all ${VEC_KIND_CLASSES[kind] || VEC_KIND_CLASSES.base}">
+                        ${val}
+                    </div>
+                    <span class="text-[10px] font-mono mt-1 font-semibold ${VEC_INDEX_COLORS[kind] || VEC_INDEX_COLORS.base}">
+                        [${idx}]
+                    </span>
+                `;
+                container.appendChild(box);
+            });
+        }
+
+        function renderMatrix(activeCell = null, actionDesc = "") {
+            if (!currentPreset.hasMatrix) return;
+            const container = document.getElementById('matrix-container');
+            document.getElementById('matrix-action-desc').innerText = actionDesc || "Aguardando...";
+            container.innerHTML = '';
+
+            for (let r = 0; r < 2; r++) {
+                for (let c = 0; c < 2; c++) {
+                    const isActive = activeCell && activeCell[0] === r && activeCell[1] === c;
+                    const val = currentMatrix[r][c];
+                    const cell = document.createElement('div');
+                    cell.className = `w-14 h-14 rounded-lg border-2 flex flex-col items-center justify-center font-mono transition-all ${
+                        isActive 
+                            ? 'bg-purple-600 border-purple-400 text-white font-bold text-base scale-105 cell-highlight shadow-lg shadow-purple-500/30' 
+                            : 'bg-slate-900 border-purple-900/60 text-purple-300 font-semibold'
+                    }`;
+                    cell.innerHTML = `
+                        <span class="text-xs">${val}</span>
+                        <span class="text-[9px] opacity-60 -mt-0.5">[${r}][${c}]</span>
+                    `;
+                    container.appendChild(cell);
+                }
+            }
+        }
+
+        function setupGameStage(stage, data = {}) {
+            if (!currentPreset.hasGame) return;
+            const badge = document.getElementById('game-state-badge');
+            const storyText = document.getElementById('game-story-text');
+            const choicesContainer = document.getElementById('game-choices-container');
+            choicesContainer.innerHTML = '';
+
+            if (stage === 'start') {
+                badge.innerText = "Nó Raiz (0 comparações)";
+                storyText.innerText = "Escolha um caminho na árvore de decisão. Observe que apenas 1 ramo é avaliado (O(1)).";
+                ['esquerda', 'direita'].forEach(ch => {
+                    const btn = document.createElement('button');
+                    btn.className = "px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded-lg shadow transition-all";
+                    btn.innerText = `Escolher '${ch}'`;
+                    btn.onclick = () => {
+                        appendLog(`Decisão: '${ch}' (1 comparação)\n`);
+                        document.getElementById('metric-ops').innerText = '1 op';
+                        if (ch === 'esquerda') setupGameStage('actions');
+                        else setupGameStage('end', { msg: "Fim no ramo direito em 1 comparação!" });
+                    };
+                    choicesContainer.appendChild(btn);
+                });
+            } else if (stage === 'actions') {
+                badge.innerText = "Nível 2 (1 comparação)";
+                storyText.innerText = "Monstro encontrado! Escolha a ação (2ª comparação):";
+                ['atacar', 'driblar', 'voltar'].forEach(ac => {
+                    const btn = document.createElement('button');
+                    btn.className = "px-3 py-1.5 bg-yellow-600 hover:bg-yellow-500 text-slate-950 font-bold text-xs rounded-lg shadow transition-all";
+                    btn.innerText = `Ação '${ac}'`;
+                    btn.onclick = () => {
+                        appendLog(`Ação: '${ac}' (2ª comparação concluída)\n`);
+                        document.getElementById('metric-ops').innerText = '2 ops';
+                        setupGameStage('end', { msg: `Ramo '${ac}' finalizado em O(1)!` });
+                    };
+                    choicesContainer.appendChild(btn);
+                });
+            } else {
+                badge.innerText = "Folha da Árvore";
+                storyText.innerText = data.msg || "Concluído!";
+                const btn = document.createElement('button');
+                btn.className = "px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg";
+                btn.innerText = "Reiniciar Árvore";
+                btn.onclick = () => setupGameStage('start');
+                choicesContainer.appendChild(btn);
+            }
+        }
+
+        // ===================== BAR CHART =====================
+        const BAR_COLORS = {
+            base:   ['#4f46e5', '#818cf8'],
+            active: ['#ca8a04', '#fde047'],
+            swap:   ['#e11d48', '#fb7185'],
+            sorted: ['#059669', '#34d399'],
+            max:    ['#059669', '#34d399']
+        };
+
+        function buildBar() {
+            const cfg = currentPreset.barInit;
+            document.getElementById('bar-title').innerText = cfg.title;
+            let grid = '';
+            cfg.ticks.forEach(t => {
+                const pct = (t / cfg.yMax) * 100;
+                grid += `<div class="absolute left-9 right-0 border-t border-slate-800" style="bottom:${pct}%"></div>
+                         <span class="absolute left-0 w-7 text-right text-[9px] font-mono text-slate-500" style="bottom:${pct}%; transform: translateY(50%)">${t}</span>`;
+            });
+            let cols = '';
+            cfg.labels.forEach((lb, i) => {
+                cols += `
+                    <div class="flex-1 min-w-0 flex flex-col items-center">
+                        <div class="h-36 w-full flex flex-col justify-end items-center">
+                            <span id="bar-val-${i}" class="text-[11px] font-mono font-bold mb-1 text-slate-300">?</span>
+                            <div id="bar-rect-${i}" class="bar-rect w-full max-w-[48px] rounded-t-lg" style="height:0%"></div>
+                        </div>
+                        <div class="mt-1 text-center text-[10px] font-semibold text-slate-300 truncate w-full">${lb}</div>
+                    </div>`;
+            });
+            document.getElementById('bar-chart').innerHTML = `
+                <div class="pt-4"><div class="relative">
+                    <div class="absolute inset-x-0 top-0 h-36 pointer-events-none">${grid}</div>
+                    <div class="relative flex items-start gap-2 pl-9">${cols}</div>
+                </div></div>`;
+        }
+
+        function renderBar(hl = {}, desc) {
+            if (!currentPreset.hasBar) return;
+            const cfg = currentPreset.barInit;
+            if (desc !== undefined) document.getElementById('bar-action-desc').innerText = desc || "Aguardando...";
+            currentBarValues.forEach((val, i) => {
+                const rect = document.getElementById(`bar-rect-${i}`);
+                const lab = document.getElementById(`bar-val-${i}`);
+                if (!rect || !lab) return;
+                const kind = hl[i] || 'base';
+                const [c1, c2] = BAR_COLORS[kind] || BAR_COLORS.base;
+                const pct = (val === null || val === undefined) ? 0 : Math.max((val / cfg.yMax) * 100, val > 0 ? 4 : 0);
+                rect.style.height = pct + '%';
+                rect.style.background = `linear-gradient(to top, ${c1}, ${c2})`;
+                lab.innerText = (val === null || val === undefined) ? '?' : (cfg.decimals !== undefined ? Number(val).toFixed(cfg.decimals) : val);
+            });
+        }
+
+        // ===================== LINE CHART =====================
+        function renderLine(desc) {
+            if (!currentPreset.hasLine) return;
+            const cfg = currentPreset.lineInit;
+            if (desc !== undefined) document.getElementById('line-action-desc').innerText = desc || "Aguardando...";
+            const W = 600, H = 200, ml = 54, mr = 24, mt = 20, mb = 36;
+            const X = x => ml + (x - cfg.xMin) / (cfg.xMax - cfg.xMin) * (W - ml - mr);
+            const Y = y => H - mb - (y - cfg.yMin) / (cfg.yMax - cfg.yMin) * (H - mt - mb);
+            const pts = currentLinePoints;
+            const baseY = H - mb;
+
+            let s = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto" xmlns="http://www.w3.org/2000/svg">`;
+            cfg.yTicks.forEach(t => {
+                s += `<line x1="${ml}" y1="${Y(t)}" x2="${W - mr}" y2="${Y(t)}" stroke="#1e293b" stroke-width="1"/>
+                      <text x="${ml - 8}" y="${Y(t) + 3}" text-anchor="end" font-size="9" font-family="Fira Code, monospace" fill="#64748b">${cfg.tickFmt(t)}</text>`;
+            });
+            for (let x = cfg.xMin; x <= cfg.xMax; x += cfg.xStep) {
+                s += `<text x="${X(x)}" y="${baseY + 15}" text-anchor="middle" font-size="9" font-family="Fira Code, monospace" fill="#64748b">${x}</text>`;
+            }
+            s += `<line x1="${ml}" y1="${baseY}" x2="${W - mr}" y2="${baseY}" stroke="#475569" stroke-width="1.5"/>
+                  <line x1="${ml}" y1="${mt}" x2="${ml}" y2="${baseY}" stroke="#475569" stroke-width="1.5"/>`;
+
+            if (pts.length > 0) {
+                const path = arr => arr.map((p, i) => (i ? 'L' : 'M') + X(p.x).toFixed(1) + ' ' + Y(p.y).toFixed(1)).join(' ');
+                if (pts.length > 1) {
+                    s += `<path d="${path(pts)}" fill="none" stroke="${cfg.color}" stroke-width="3" stroke-linecap="round"/>`;
+                }
+                pts.forEach((p, i) => {
+                    const last = i === pts.length - 1;
+                    s += `<circle cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="${last ? 5.5 : 4}" fill="${last ? cfg.color : '#020617'}" stroke="${cfg.color}" stroke-width="2"/>
+                          <text x="${X(p.x).toFixed(1)}" y="${(Y(p.y) - 9).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" font-family="Fira Code, monospace" fill="#f8fafc">${cfg.pointFmt(p.y)}</text>`;
+                });
+            }
+            s += `</svg>`;
+            document.getElementById('line-chart').innerHTML = s;
+        }
+
+        // ===================== CALL STACK =====================
+        function renderStack(desc) {
+            if (!currentPreset.hasStack) return;
+            if (desc !== undefined) document.getElementById('stack-action-desc').innerText = desc || "Aguardando...";
+            const c = document.getElementById('stack-container');
+            c.innerHTML = '';
+
+            if (!currentStack.length) {
+                c.innerHTML = '<div class="text-xs font-mono text-slate-600 italic text-center py-6">pilha vazia — 0 quadros ativos</div>';
+                return;
+            }
+
+            const styles = {
+                active: 'bg-yellow-500/15 border-yellow-400/70 text-yellow-200 shadow-lg shadow-yellow-500/10',
+                wait:   'bg-slate-900 border-slate-700 text-slate-400',
+                ret:    'bg-emerald-900/30 border-emerald-500/60 text-emerald-200'
+            };
+            [...currentStack].map((f, depth) => ({ f, depth })).reverse().forEach(({ f, depth }, idx) => {
+                const isTop = idx === 0;
+                const row = document.createElement('div');
+                row.className = `rounded-lg border px-3 py-1.5 flex items-center justify-between gap-2 font-mono text-xs ${styles[f.state] || styles.wait} ${isTop ? 'var-card-update' : ''}`;
+                row.style.marginLeft = Math.min(depth * 10, 60) + 'px';
+                row.innerHTML = `
+                    <span class="flex items-center gap-2 font-bold truncate">
+                        ${isTop ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-orange-500/20 text-orange-300 border border-orange-500/40">TOPO</span>' : '<span class="text-[9px] text-slate-500">#' + (depth + 1) + '</span>'}
+                        ${f.name}
+                    </span>
+                    <span class="text-[11px] opacity-90 text-right shrink-0">${f.note || ''}</span>`;
+                c.appendChild(row);
+            });
+        }
+
+        // ===================== TORRE DE HANÓI =====================
+        const DISC_COLORS = { 1: ['#0ea5e9', '#7dd3fc'], 2: ['#059669', '#34d399'], 3: ['#d97706', '#fcd34d'] };
+        function renderHanoi(hl = {}, desc) {
+            if (!currentPreset.hasHanoi) return;
+            if (desc !== undefined) document.getElementById('hanoi-action-desc').innerText = desc || "Aguardando...";
+            const c = document.getElementById('hanoi-container');
+            c.innerHTML = '';
+            const names = ['A', 'B', 'C'];
+            currentPegs.forEach((peg, pi) => {
+                const isTo = hl && hl.to === names[pi];
+                let discs = '';
+                peg.forEach(d => {
+                    const [c1, c2] = DISC_COLORS[d] || DISC_COLORS[1];
+                    discs += `<div class="relative z-10 h-6 mb-0.5 rounded-lg flex items-center justify-center text-xs font-mono font-bold text-white shadow" style="width:${40 + d * 24}px; background:linear-gradient(to bottom, ${c2}, ${c1})">${d}</div>`;
+                });
+                const col = document.createElement('div');
+                col.className = 'flex-1 flex flex-col items-center';
+                col.innerHTML = `
+                    <div class="relative h-32 w-full flex flex-col-reverse items-center">
+                        <div class="absolute bottom-0 w-2 h-28 rounded-t-full bg-slate-600"></div>
+                        ${discs}
+                    </div>
+                    <div class="h-1.5 w-[90%] rounded-full bg-slate-600"></div>
+                    <div class="mt-1 text-xs font-mono font-bold ${isTo ? 'text-emerald-300' : 'text-slate-400'}">Pino ${names[pi]}</div>`;
+                c.appendChild(col);
+            });
+        }
+
+        // ===================== ÁRVORE DO HEAP =====================
+        const TREE_STYLES = {
+            base:   { fill: '#1e293b', stroke: '#475569', text: '#e2e8f0' },
+            active: { fill: '#4f46e5', stroke: '#818cf8', text: '#ffffff' },
+            mid:    { fill: '#eab308', stroke: '#fde047', text: '#0f172a' },
+            swap:   { fill: '#e11d48', stroke: '#fb7185', text: '#ffffff' },
+            sorted: { fill: '#047857', stroke: '#34d399', text: '#ffffff' }
+        };
+        function renderTree(kinds = {}, markers = {}, desc) {
+            if (!currentPreset.hasTree) return;
+            if (desc !== undefined) document.getElementById('tree-action-desc').innerText = desc || "Aguardando...";
+            const vals = currentVector;
+            const W = 600, H = 190, r = 17;
+            const pos = idx => {
+                const level = Math.floor(Math.log2(idx + 1));
+                const count = Math.pow(2, level);
+                const p = idx - (count - 1);
+                return [((p + 0.5) / count) * W, 34 + level * 58];
+            };
+            let s = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto" xmlns="http://www.w3.org/2000/svg">`;
+            vals.forEach((_, idx) => {
+                if (idx === 0) return;
+                const parent = Math.floor((idx - 1) / 2);
+                const [x1, y1] = pos(parent), [x2, y2] = pos(idx);
+                s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#475569" stroke-width="2"/>`;
+            });
+            vals.forEach((val, idx) => {
+                const [x, y] = pos(idx);
+                const st = TREE_STYLES[kinds[idx] || 'base'] || TREE_STYLES.base;
+                s += `<circle cx="${x}" cy="${y}" r="${r}" fill="${st.fill}" stroke="${st.stroke}" stroke-width="2.5"/>
+                      <text x="${x}" y="${y + 4}" text-anchor="middle" font-size="13" font-weight="700" font-family="Fira Code, monospace" fill="${st.text}">${val}</text>`;
+            });
+            s += '</svg>';
+            document.getElementById('tree-chart').innerHTML = s;
+        }
+
+        // ===================== GRAFO (DIJKSTRA) =====================
+        function renderGraph(g, desc) {
+            if (!currentPreset.hasGraph) return;
+            const cfg = currentPreset.graphInit;
+            if (desc !== undefined) document.getElementById('graph-action-desc').innerText = desc || "Aguardando...";
+            document.getElementById('graph-title').innerText = cfg.title;
+            g = g || { dist: null, visited: [], current: null, updated: null, edge: null, pred: {} };
+            const W = 600, H = 205, r = 20, N = cfg.nodes;
+            let s = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto" xmlns="http://www.w3.org/2000/svg">`;
+            cfg.edges.forEach(([a, b, w]) => {
+                const [x1, y1] = N[a], [x2, y2] = N[b];
+                const isAct = g.edge && g.edge[0] === a && g.edge[1] === b;
+                const inTree = g.pred && g.pred[b] === a;
+                const color = isAct ? '#facc15' : (inTree ? '#34d399' : '#475569');
+                s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="${isAct ? 3.5 : 2}"/>
+                      <text x="${(x1+x2)/2}" y="${(y1+y2)/2 - 4}" text-anchor="middle" font-size="10" font-weight="700" font-family="Fira Code, monospace" fill="#cbd5e1">${w}</text>`;
+            });
+            Object.entries(N).forEach(([name, [x, y]]) => {
+                let fill = '#1e293b', stroke = '#6366f1', text = '#e2e8f0';
+                if (g.visited.includes(name)) { fill = '#047857'; stroke = '#34d399'; text = '#ffffff'; }
+                if (g.updated === name) { fill = '#e11d48'; stroke = '#fb7185'; text = '#ffffff'; }
+                if (g.current === name) { fill = '#eab308'; stroke = '#fde047'; text = '#0f172a'; }
+                s += `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="2.5"/>
+                      <text x="${x}" y="${y + 5}" text-anchor="middle" font-size="15" font-weight="800" font-family="Fira Code, monospace" fill="${text}">${name}</text>`;
+                if (g.dist) {
+                    const d = g.dist[name];
+                    s += `<text x="${x}" y="${y < 80 ? y - r - 5 : y + r + 14}" text-anchor="middle" font-size="10" font-weight="700" font-family="Fira Code, monospace" fill="#94a3b8">d=${d >= cfg.inf ? '∞' : d}</text>`;
+                }
+            });
+            s += '</svg>';
+            document.getElementById('graph-chart').innerHTML = s;
+        }
+
+        function stepExecution() {
+            if (currentStepIndex >= currentPreset.steps.length - 1) {
+                pauseExecution();
+                updateStatus('Concluído', 'emerald');
+                return;
+            }
+
+            currentStepIndex++;
+            const step = currentPreset.steps[currentStepIndex];
+
+            // 1. Highlight line
+            document.querySelectorAll('.code-line').forEach(el => el.classList.remove('active'));
+            const activeLineEl = document.getElementById(`code-line-${step.line}`);
+            if (activeLineEl) {
+                activeLineEl.classList.add('active');
+                activeLineEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+            document.getElementById('current-line-num').innerText = step.line;
+
+            // 2. Update Asymptotic Operation Counter
+            if (step.ops !== undefined) {
+                document.getElementById('metric-ops').innerText = `${step.ops} ${step.ops === 1 ? 'op' : 'ops'}`;
+            }
+            if (step.opNote) {
+                document.getElementById('step-op-badge').innerText = step.opNote;
+            }
+
+            // 3. Vars update
+            if (step.vars) {
+                currentVars = { ...currentVars, ...step.vars };
+                renderVars(step.highlightVar);
+            }
+
+            // 4. Structures update
+            if (currentPreset.hasVector) {
+                if (step.vector) currentVector = [...step.vector];
+                renderVector(step.activeIndex !== undefined ? step.activeIndex : -1, step.vectorDesc, step);
+            }
+            if (currentPreset.hasMatrix) {
+                if (step.matrixData) currentMatrix = step.matrixData;
+                renderMatrix(step.activeCell, step.matrixDesc);
+            }
+            if (currentPreset.hasBar) {
+                if (step.barValues) currentBarValues = [...step.barValues];
+                renderBar(step.barHL || {}, step.barDesc);
+            }
+            if (currentPreset.hasLine) {
+                if (step.linePoints) currentLinePoints.push(...step.linePoints);
+                if (step.linePoint) currentLinePoints.push(step.linePoint);
+                renderLine(step.lineDesc);
+            }
+            if (currentPreset.hasStack) {
+                if (step.stack) currentStack = step.stack;
+                renderStack(step.stackDesc);
+            }
+            if (currentPreset.hasHanoi) {
+                if (step.pegs) currentPegs = step.pegs.map(p => [...p]);
+                renderHanoi(step.hanoiHL || {}, step.hanoiDesc);
+            }
+            if (currentPreset.hasTree) {
+                renderTree(step.kinds || {}, step.markers || {}, step.treeDesc);
+            }
+            if (currentPreset.hasGraph) {
+                if (step.graph) currentGraph = step.graph;
+                renderGraph(currentGraph, step.graphDesc);
+            }
+
+            if (step.log) {
+                appendLog(step.log);
+            }
+
+            updateStatus(isRunning ? 'Executando...' : 'Pausado', isRunning ? 'blue' : 'amber');
+        }
+
+        function appendLog(text) {
+            const consoleOutput = document.getElementById('console-output');
+            if (consoleOutput.innerHTML.includes('O console Python')) {
+                consoleOutput.innerHTML = '';
+            }
+            const logLine = document.createElement('div');
+            logLine.className = 'font-mono text-emerald-400';
+            logLine.innerText = `>>> ${text}`;
+            consoleOutput.appendChild(logLine);
+            consoleOutput.scrollTop = consoleOutput.scrollHeight;
+        }
+
+        function startExecution() {
+            if (isRunning) return;
+            if (currentStepIndex >= currentPreset.steps.length - 1) {
+                resetExecution();
+            }
+            isRunning = true;
+            document.getElementById('btn-run').disabled = true;
+            document.getElementById('btn-run').classList.add('opacity-50');
+            document.getElementById('btn-pause').disabled = false;
+
+            stepExecution();
+            timer = setInterval(() => {
+                if (currentStepIndex >= currentPreset.steps.length - 1) {
+                    pauseExecution();
+                    updateStatus('Concluído', 'emerald');
+                } else {
+                    stepExecution();
+                }
+            }, speedMs);
+        }
+
+        function pauseExecution() {
+            isRunning = false;
+            if (timer) clearInterval(timer);
+            document.getElementById('btn-run').disabled = false;
+            document.getElementById('btn-run').classList.remove('opacity-50');
+            document.getElementById('btn-pause').disabled = true;
+            if (currentStepIndex < currentPreset.steps.length - 1 && currentStepIndex >= 0) {
+                updateStatus('Pausado', 'amber');
+            }
+        }
+
+        function updateSpeed(val) {
+            speedMs = parseInt(val);
+            document.getElementById('speed-label').innerText = (speedMs / 1000).toFixed(1) + 's';
+            if (isRunning) {
+                pauseExecution();
+                startExecution();
+            }
+        }
+
+        function clearConsole() {
+            document.getElementById('console-output').innerHTML = '<div class="text-slate-600 italic">&gt;&gt;&gt; # O console Python aguarda a execução...</div>';
+        }
+
+        function updateStatus(text, color) {
+            const badge = document.getElementById('status-badge');
+            const colorMap = {
+                slate: 'bg-slate-500',
+                blue: 'bg-blue-500 animate-pulse',
+                amber: 'bg-amber-500',
+                emerald: 'bg-emerald-500'
+            };
+            badge.innerHTML = `<span class="w-2 h-2 rounded-full ${colorMap[color] || 'bg-slate-500'}"></span> ${text}`;
+        }
+
+        function escapeHtml(text) {
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    </script>
+</body>
+</html>
