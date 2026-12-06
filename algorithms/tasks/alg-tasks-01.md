@@ -307,6 +307,43 @@ Por que a fase de teste e depuração (*debugging*) é considerada conceitualmen
 
 ---
 
+### Questão 23
+
+Analise o trecho de código em Python abaixo, cujo objetivo é calcular quanto cada membro de uma equipe deve pagar ao dividir igualmente uma despesa fixa:
+
+```python
+valor_total = 300.0
+membros = ["Ana", "Bruno", "Carlos"]
+valor_por_pessoa = valor_total / len(membros)
+print("Valor por pessoa:", valor_por_pessoa)
+```
+Se a lista membros passar a ser vazia (membros = []), o que ocorrerá na linha valor_por_pessoa = valor_total / len(membros) e por que isso acontece?
+
+* **A)** O programa exibirá "Valor por pessoa: 0.0", pois dividir qualquer quantia por uma lista vazia retorna zero sem interromper a execução.
+
+* **B)** Ocorrerá um erro de divisão por zero (ZeroDivisionError), porque len(membros) retorna 0 quando a lista não possui elementos, tornando o divisor igual a zero.
+
+* **C)** Ocorrerá um erro de índice (IndexError), porque o interpretador tenta acessar o primeiro nome da lista antes de realizar a divisão.
+
+* **D)** A variável valor_por_pessoa receberá automaticamente o valor original 300.0 como medida de segurança.
+
+---
+
+### Questão 24
+
+Ao escrever um algoritmo para encontrar o menor valor dentro de uma lista de temperaturas registradas apenas acima de zero (por exemplo, [22, 18, 31, 15]), qual é a prática conceitualmente correta para inicializar a variável menor antes de percorrer a lista?
+
+* **A)**  Inicializar menor = 0, pois zero é um valor neutro que facilita encontrar qualquer temperatura da lista.
+
+* **B)**  Inicializar menor com o primeiro elemento da lista (menor = temperaturas[0]), garantindo uma referência real presente nos próprios dados analisados.
+
+* **C)**  Inicializar menor = False, pois o Python converte valores booleanos para o maior número possível na primeira comparação.
+
+* **D)**  Não inicializar a variável antes do laço, criando-a somente após o término das repetições.
+
+---
+
+
 ## Tabela de Respostas Corretas
 
 | Questão | Alternativa Correta |
@@ -333,3 +370,5 @@ Por que a fase de teste e depuração (*debugging*) é considerada conceitualmen
 | **Questão 20** | B |
 | **Questão 21** | B |
 | **Questão 22** | B |
+| **Questão 23** | B |
+| **Questão 24** | B |
